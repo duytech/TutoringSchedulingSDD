@@ -120,9 +120,9 @@ public static class SeedPlanner
         var legacy = new HashSet<Slot>();
         foreach (var slot in slots.Where(s => !s.IsCancelled))
         {
-            var clash = covered.Any(c =>
-                c.Overlaps(slot) && (c.Rows[0].Room == slot.Rows[0].Room || c.Rows[0].TutorId == slot.Rows[0].TutorId));
-            if (clash) legacy.Add(slot);
+            var hasClash = covered.Any(c =>
+                c.IsOverlapping(slot) && (c.Rows[0].Room == slot.Rows[0].Room || c.Rows[0].TutorId == slot.Rows[0].TutorId));
+            if (hasClash) legacy.Add(slot);
             else covered.Add(slot);
         }
         return legacy;
@@ -140,8 +140,8 @@ public static class SeedPlanner
         {
             foreach (var row in slot.Rows.Where(r => r.Status != AttendeeStatus.Cancelled))
             {
-                var clash = covered.Any(c => c.Student == row.Student && c.Slot.Overlaps(slot));
-                if (clash) legacy.Add(row);
+                var hasClash = covered.Any(c => c.Student == row.Student && c.Slot.IsOverlapping(slot));
+                if (hasClash) legacy.Add(row);
                 else covered.Add((row.Student, slot));
             }
         }
@@ -155,6 +155,6 @@ public static class SeedPlanner
         public bool IsCancelled => Rows.All(r => r.Status == AttendeeStatus.Cancelled);
 
         // Half-open [start, end), the same as the tstzrange in the constraints.
-        public bool Overlaps(Slot other) => StartsAt < other.EndsAt && other.StartsAt < EndsAt;
+        public bool IsOverlapping(Slot other) => StartsAt < other.EndsAt && other.StartsAt < EndsAt;
     }
 }

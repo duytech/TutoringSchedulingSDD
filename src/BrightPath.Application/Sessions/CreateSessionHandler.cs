@@ -34,9 +34,9 @@ public sealed class CreateSessionHandler(
             errors["tutorId"] = [$"No tutor '{request.TutorId}'."];
         }
 
-        var roomExists = !string.IsNullOrWhiteSpace(request.RoomId)
+        var hasRoom = !string.IsNullOrWhiteSpace(request.RoomId)
             && await roomRepository.ExistsAsync(request.RoomId, ct);
-        if (!roomExists)
+        if (!hasRoom)
         {
             errors["roomId"] = [$"No room '{request.RoomId}'."];
         }
@@ -79,7 +79,7 @@ public sealed class CreateSessionHandler(
         var byId = foundStudents.ToDictionary(s => s.Id);
 
         var candidate = new RuleSession(
-            sessionId, tutor!.Id, tutor.Name, request.RoomId!, startsUtc, endsUtc, Cancelled: false,
+            sessionId, tutor!.Id, tutor.Name, request.RoomId!, startsUtc, endsUtc, IsCancelled: false,
             studentIds.Select(studentId => new RuleAttendee(studentId, byId[studentId].Name, AttendeeStatus.Booked, null)).ToList());
 
         await using var transaction = await unitOfWork.BeginTransactionAsync(ct);

@@ -50,14 +50,14 @@ public sealed class MoveCheckTests
     [Theory]
     [InlineData(0, true)]
     [InlineData(1, false)]
-    public void A_session_counts_as_started_from_its_first_minute(int minutesBefore, bool refused)
+    public void A_session_counts_as_started_from_its_first_minute(int minutesBefore, bool isRefused)
     {
         var (source, candidate) = Move("L028", "2026-03-07 14:00", null);
 
         var conflicts = MoveCheck.FindConflicts(
             source, candidate, SameDay(candidate), source.StartsAt.AddMinutes(-minutesBefore), Policy);
 
-        Assert.Equal(refused, conflicts.Any(c => c.Rule == RuleCodes.AlreadyStarted));
+        Assert.Equal(isRefused, conflicts.Any(c => c.Rule == RuleCodes.AlreadyStarted));
     }
 
     [Fact]
@@ -95,7 +95,7 @@ public sealed class MoveCheckTests
             Policy.Zone, DateOnly.FromDateTime(local), TimeOnly.FromDateTime(local));
         var candidate = new RuleSession(
             Guid.NewGuid(), session.TutorId, Plan.Tutors.Single(t => t.Id == session.TutorId).Name,
-            room ?? session.RoomId, startsAt, startsAt + (session.EndsAt - session.StartsAt), Cancelled: false,
+            room ?? session.RoomId, startsAt, startsAt + (session.EndsAt - session.StartsAt), IsCancelled: false,
             session.Attendees
                 .Where(a => a.Status == AttendeeStatus.Booked)
                 .Select(a => new RuleAttendee(a.StudentId, names[a.StudentId], AttendeeStatus.Booked, null))
@@ -112,7 +112,7 @@ public sealed class MoveCheckTests
         return Plan.Sessions
             .Where(s => s.CancelledAt is null && DateTimeUtils.GetLocalDate(Policy.Zone, s.StartsAt) == date)
             .Select(s => new RuleSession(
-                s.Id, s.TutorId, tutors[s.TutorId], s.RoomId, s.StartsAt, s.EndsAt, Cancelled: false,
+                s.Id, s.TutorId, tutors[s.TutorId], s.RoomId, s.StartsAt, s.EndsAt, IsCancelled: false,
                 s.Attendees
                     .Select(a => new RuleAttendee(a.StudentId, students[a.StudentId], a.Status, a.SourceLessonId))
                     .ToList()))

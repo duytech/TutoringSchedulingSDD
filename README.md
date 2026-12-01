@@ -166,7 +166,7 @@ curl -s -X POST "$API/api/sessions/$L020/cancel" -H 'Content-Type: application/j
   -d '{"cancelledBy":"family"}' | jq '{startsAt, cancelledAt, attendees: [.attendees[] | {lessonId, status, cancelledBy, chargeable}], changes}'
 
 # 7. T3's day: what changed after they were told
-curl -s "$API/api/tutors/T3/day" | jq '{tutorName, date, cutoff, final, changesAfterCutoff: [.sessions[] as $s | $s.changes[] | select(.afterCutoff) | {startsAt: $s.startsAt, roomId: $s.roomId, kind, attendeeId, changedBy, changedAt}]}'
+curl -s "$API/api/tutors/T3/day" | jq '{tutorName, date, cutoff, isFinal, changesAfterCutoff: [.sessions[] as $s | $s.changes[] | select(.isAfterCutoff) | {startsAt: $s.startsAt, roomId: $s.roomId, kind, attendeeId, changedBy, changedAt}]}'
 ```
 
 ## What I saw
@@ -217,7 +217,7 @@ Seeded 3 tutors, 6 students, 33 sessions, 34 attendees, 2 booking changes; legac
 { "id": "…", "tutorId": "T2", "roomId": "R4",
   "startsAt": "2026-03-07T13:00:00+07:00", "endsAt": "2026-03-07T14:00:00+07:00",
   "attendees": ["Vu Ha My"],
-  "changes": [ { "kind": "created", "attendeeId": null, "changedAt": "2026-03-06T10:00:00+07:00", "changedBy": "centre", "afterCutoff": false, "note": null } ] }
+  "changes": [ { "kind": "created", "attendeeId": null, "changedAt": "2026-03-06T10:00:00+07:00", "changedBy": "centre", "isAfterCutoff": false, "note": null } ] }
 ```
 
 **6. A late family cancel.** It is chargeable (less than 4 hours before the start) and flagged as after the cut-off. L020 was its session's only student, so the session is cancelled too, with a change of its own, and its room and tutor are free again.
@@ -226,8 +226,8 @@ Seeded 3 tutors, 6 students, 33 sessions, 34 attendees, 2 booking changes; legac
 { "startsAt": "2026-03-06T10:30:00+07:00", "cancelledAt": "2026-03-06T10:00:00+07:00",
   "attendees": [ { "lessonId": "L020", "status": "cancelled", "cancelledBy": "family", "chargeable": true } ],
   "changes": [
-    { "kind": "cancelled", "attendeeId": "…",  "changedAt": "2026-03-06T10:00:00+07:00", "changedBy": "family", "afterCutoff": true, "note": null },
-    { "kind": "cancelled", "attendeeId": null, "changedAt": "2026-03-06T10:00:00+07:00", "changedBy": "family", "afterCutoff": true, "note": null } ] }
+    { "kind": "cancelled", "attendeeId": "…",  "changedAt": "2026-03-06T10:00:00+07:00", "changedBy": "family", "isAfterCutoff": true, "note": null },
+    { "kind": "cancelled", "attendeeId": null, "changedAt": "2026-03-06T10:00:00+07:00", "changedBy": "family", "isAfterCutoff": true, "note": null } ] }
 ```
 
 **Tests.** All green, on their own database.

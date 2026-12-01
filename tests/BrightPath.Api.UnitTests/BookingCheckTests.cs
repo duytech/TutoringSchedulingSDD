@@ -77,7 +77,7 @@ public sealed class BookingCheckTests
         var first = Candidate("T2", "R4", "2026-03-07 13:00", 60, "Vu Ha My");
         var again = first with { Id = Guid.NewGuid() };
 
-        Assert.Empty(BookingCheck.FindConflicts(again, [.. SameDay(first), first with { Cancelled = true }], PinnedNow, Policy));
+        Assert.Empty(BookingCheck.FindConflicts(again, [.. SameDay(first), first with { IsCancelled = true }], PinnedNow, Policy));
     }
 
     [Fact]
@@ -110,7 +110,7 @@ public sealed class BookingCheckTests
         var names = Plan.Students.ToDictionary(s => s.Name, s => s.Id);
         return new RuleSession(
             Guid.NewGuid(), tutor, Plan.Tutors.Single(t => t.Id == tutor).Name, room, startsAt,
-            startsAt.AddMinutes(minutes), Cancelled: false,
+            startsAt.AddMinutes(minutes), IsCancelled: false,
             students.Select(n => new RuleAttendee(names[n], n, AttendeeStatus.Booked, null)).ToList());
     }
 
@@ -123,7 +123,7 @@ public sealed class BookingCheckTests
         return Plan.Sessions
             .Where(s => s.CancelledAt is null && DateTimeUtils.GetLocalDate(Policy.Zone, s.StartsAt) == date)
             .Select(s => new RuleSession(
-                s.Id, s.TutorId, tutors[s.TutorId], s.RoomId, s.StartsAt, s.EndsAt, Cancelled: false,
+                s.Id, s.TutorId, tutors[s.TutorId], s.RoomId, s.StartsAt, s.EndsAt, IsCancelled: false,
                 s.Attendees
                     .Select(a => new RuleAttendee(a.StudentId, students[a.StudentId], a.Status, a.SourceLessonId))
                     .ToList()))

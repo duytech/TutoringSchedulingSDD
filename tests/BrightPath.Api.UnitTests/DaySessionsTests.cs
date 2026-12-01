@@ -27,7 +27,7 @@ public sealed class DaySessionsTests
         Assert.Equal(["L019", "L023"], Lessons(day, s => s.TutorId == "T2"));
         Assert.Equal(["L020"], Lessons(day, s => s.TutorId == "T3"));
 
-        Assert.DoesNotContain(day, s => s.CancelledAt is not null || s.Changes.Count > 0 || s.LegacyViolation);
+        Assert.DoesNotContain(day, s => s.CancelledAt is not null || s.Changes.Count > 0 || s.HasLegacyViolation);
     }
 
     [Fact]
@@ -44,7 +44,7 @@ public sealed class DaySessionsTests
         var change = Assert.Single(l005.Changes);
         Assert.Equal(ChangeKind.Cancelled, change.Kind);
         Assert.Equal(attendee.Id, change.AttendeeId);
-        Assert.True(change.AfterCutoff);
+        Assert.True(change.IsAfterCutoff);
     }
 
     [Fact]
@@ -57,9 +57,9 @@ public sealed class DaySessionsTests
 
         // L008 clashes only on the student (another room, another tutor), so only the attendee is flagged.
         var l008 = SessionOf(day, "L008");
-        Assert.False(l008.LegacyViolation);
-        Assert.True(Assert.Single(l008.Attendees).LegacyViolation);
-        Assert.False(Assert.Single(SessionOf(day, "L007").Attendees).LegacyViolation);
+        Assert.False(l008.HasLegacyViolation);
+        Assert.True(Assert.Single(l008.Attendees).HasLegacyViolation);
+        Assert.False(Assert.Single(SessionOf(day, "L007").Attendees).HasLegacyViolation);
     }
 
     [Fact]
@@ -69,9 +69,9 @@ public sealed class DaySessionsTests
 
         // L034 clashes on the tutor, so the session is flagged. Its student is free, so the attendee is not.
         var l034 = SessionOf(day, "L034");
-        Assert.True(l034.LegacyViolation);
-        Assert.False(Assert.Single(l034.Attendees).LegacyViolation);
-        Assert.False(SessionOf(day, "L033").LegacyViolation);
+        Assert.True(l034.HasLegacyViolation);
+        Assert.False(Assert.Single(l034.Attendees).HasLegacyViolation);
+        Assert.False(SessionOf(day, "L033").HasLegacyViolation);
     }
 
     [Fact]
@@ -140,7 +140,7 @@ public sealed class DaySessionsTests
         var startsAt = DateTimeUtils.ConvertLocalToUtc(Policy.Zone, Friday, TimeOnly.Parse(start));
         return new GetDaySessionsResponse(
             Guid.NewGuid(), "T1", "T1", room, startsAt, startsAt.AddMinutes(60), CancelledAt: null,
-            MovedToSessionId: null, LegacyViolation: false, Attendees: []);
+            MovedToSessionId: null, HasLegacyViolation: false, Attendees: []);
     }
 
     private static SessionView SessionOf(List<SessionView> day, string lessonId) =>

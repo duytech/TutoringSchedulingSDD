@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import type { BookingChange } from './api'
-import { changedAfterCutoff, isCancelled, sessionState } from './sessionStatus'
+import { hasChangeAfterCutoff, isCancelled, sessionState } from './sessionStatus'
 
 const nineToTen = { startsAt: '2026-03-06T09:00:00+07:00', endsAt: '2026-03-06T10:00:00+07:00' }
 
-function change(afterCutoff: boolean): BookingChange {
-  return { kind: 'cancelled', attendeeId: null, changedAt: '2026-03-05T17:00:00+07:00', changedBy: 'family', afterCutoff, note: null }
+function change(isAfterCutoff: boolean): BookingChange {
+  return { kind: 'cancelled', attendeeId: null, changedAt: '2026-03-05T17:00:00+07:00', changedBy: 'family', isAfterCutoff, note: null }
 }
 
 describe('sessionState', () => {
@@ -34,10 +34,10 @@ describe('isCancelled', () => {
   })
 })
 
-describe('changedAfterCutoff', () => {
+describe('hasChangeAfterCutoff', () => {
   it('is true when any change came after the cut-off', () => {
-    expect(changedAfterCutoff({ changes: [] })).toBe(false)
-    expect(changedAfterCutoff({ changes: [change(false)] })).toBe(false)
-    expect(changedAfterCutoff({ changes: [change(false), change(true)] })).toBe(true)
+    expect(hasChangeAfterCutoff({ changes: [] })).toBe(false)
+    expect(hasChangeAfterCutoff({ changes: [change(false)] })).toBe(false)
+    expect(hasChangeAfterCutoff({ changes: [change(false), change(true)] })).toBe(true)
   })
 })

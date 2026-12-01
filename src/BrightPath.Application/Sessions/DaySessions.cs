@@ -44,13 +44,13 @@ public static class DaySessions
             s.MovedToSessionId is { } to && moveTargets?.GetValueOrDefault(to) is { } target
                 ? target with { StartsAt = DateTimeUtils.ToLocal(policy.Zone, target.StartsAt) }
                 : null,
-            s.LegacyViolation,
+            s.HasLegacyViolation,
             s.Attendees
                 .OrderBy(a => a.LessonId is null).ThenBy(a => a.LessonId, StringComparer.Ordinal).ThenBy(a => a.StudentName, StringComparer.Ordinal)
                 .Select(a => new SessionAttendeeView(
                     a.Id, a.StudentId, a.StudentName, a.LessonId, a.Status,
                     DateTimeUtils.ToLocal(policy.Zone, a.CancelledAt), a.CancelledBy, a.Chargeable,
-                    a.LegacyViolation, a.Note))
+                    a.HasLegacyViolation, a.Note))
                 .ToList(),
             changeViews);
     }

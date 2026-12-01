@@ -29,15 +29,15 @@ public static class DependencyInjection
 
     /// <summary>
     /// Creates the database on first run, applies any pending migrations, then loads the exported week
-    /// if <paramref name="seed"/> is on and the database is still empty.
+    /// if <paramref name="isSeedEnabled"/> is on and the database is still empty.
     /// </summary>
-    public static async Task InitialiseDatabaseAsync(this IServiceProvider services, bool seed, ILogger logger)
+    public static async Task InitialiseDatabaseAsync(this IServiceProvider services, bool isSeedEnabled, ILogger logger)
     {
         using var scope = services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<BrightPathDbContext>();
         await db.Database.MigrateAsync();
 
-        if (seed)
+        if (isSeedEnabled)
         {
             await SeedLoader.SeedAsync(db, scope.ServiceProvider.GetRequiredService<BookingPolicy>(), logger);
         }

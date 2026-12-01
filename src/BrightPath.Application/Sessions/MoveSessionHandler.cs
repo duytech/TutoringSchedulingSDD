@@ -87,7 +87,7 @@ public sealed class MoveSessionHandler(
         var booked = old.Attendees.Where(a => a.Status == AttendeeStatus.Booked).ToList();
         var newId = Guid.CreateVersion7();
         var candidate = new RuleSession(
-            newId, old.TutorId, tutor!.Name, newRoomId, startsUtc, startsUtc.AddMinutes(newDuration), Cancelled: false,
+            newId, old.TutorId, tutor!.Name, newRoomId, startsUtc, startsUtc.AddMinutes(newDuration), IsCancelled: false,
             booked.Select(a => new RuleAttendee(a.StudentId, a.Student.Name, AttendeeStatus.Booked, null)).ToList());
 
         // Same lock as create: the new day's tutor load is counted with no other booking for that tutor in between.

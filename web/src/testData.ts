@@ -13,7 +13,7 @@ export function anAttendee(overrides: Partial<SessionAttendee> = {}): SessionAtt
     cancelledAt: null,
     cancelledBy: null,
     chargeable: false,
-    legacyViolation: false,
+    hasLegacyViolation: false,
     note: null,
     ...overrides,
   }
@@ -31,7 +31,7 @@ export function aSession(overrides: Partial<Session> = {}): Session {
     cancelledAt: null,
     movedToSessionId: null,
     movedTo: null,
-    legacyViolation: false,
+    hasLegacyViolation: false,
     attendees: [anAttendee()],
     changes: [],
     ...overrides,

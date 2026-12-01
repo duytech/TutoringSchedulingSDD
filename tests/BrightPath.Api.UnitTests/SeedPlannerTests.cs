@@ -94,10 +94,10 @@ public sealed class BookingPolicyTests
     [InlineData(10, 1, true)] // 3h59m before
     [InlineData(10, 0, false)] // exactly 4h before
     [InlineData(9, 0, false)] // 5h before
-    public void Family_cancelling_inside_four_hours_is_chargeable(int hour, int minute, bool expected)
+    public void Family_cancelling_inside_four_hours_is_chargeable(int hour, int minute, bool isChargeable)
     {
         var cancelledAt = new DateTimeOffset(2026, 3, 6, hour, minute, 0, Vn);
-        Assert.Equal(expected, Policy.IsChargeable(CancelledBy.Family, cancelledAt, Friday2pm));
+        Assert.Equal(isChargeable, Policy.IsChargeable(CancelledBy.Family, cancelledAt, Friday2pm));
     }
 
     [Theory]
@@ -113,10 +113,10 @@ public sealed class BookingPolicyTests
     [InlineData(5, 15, 59, false)] // Thursday 15:59, before the cut-off
     [InlineData(5, 16, 0, true)] // Thursday 16:00, the schedule is final
     [InlineData(6, 8, 0, true)] // same day
-    public void Change_is_after_cutoff_from_16_00_the_day_before(int day, int hour, int minute, bool expected)
+    public void Change_is_after_cutoff_from_16_00_the_day_before(int day, int hour, int minute, bool isAfterCutoff)
     {
         var changedAt = new DateTimeOffset(2026, 3, day, hour, minute, 0, Vn);
-        Assert.Equal(expected, Policy.IsAfterCutoff(changedAt, Friday2pm));
+        Assert.Equal(isAfterCutoff, Policy.IsAfterCutoff(changedAt, Friday2pm));
     }
 
     [Fact]
