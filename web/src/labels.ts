@@ -44,8 +44,8 @@ export function changeLine(change: TutorChange): string {
 }
 
 /** "Final since Thu 5 Mar 16:00", or "Not final until …" while the day can still change before the tutor is told. */
-export function cutoffLine(sheet: Pick<TutorDaySheet, 'cutoff' | 'final'>): string {
-  return `${sheet.final ? 'Final since' : 'Not final until'} ${dayAndTime(sheet.cutoff)}`
+export function cutoffLine(sheet: Pick<TutorDaySheet, 'cutoff' | 'isFinal'>): string {
+  return `${sheet.isFinal ? 'Final since' : 'Not final until'} ${dayAndTime(sheet.cutoff)}`
 }
 
 const ruleLabels: Record<string, string> = {
@@ -80,7 +80,7 @@ export function cancelOutcomeLine(session: Session, attendeeId: string): string 
   if (attendee?.chargeable) {
     parts.push('chargeable')
   }
-  if (change?.afterCutoff) {
+  if (change?.isAfterCutoff) {
     parts.push('after the tutor was told')
   }
   if (session.cancelledAt !== null) {

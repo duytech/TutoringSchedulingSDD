@@ -32,10 +32,10 @@ public sealed class TutorDayEndpointTests(BrightPathApiFactory brightPathApiFact
 
         Assert.Equal(new DateOnly(2026, 3, 6), sheet.Date);
         Assert.Equal(DateTimeOffset.Parse("2026-03-05T16:00:00+07:00"), sheet.Cutoff);
-        Assert.True(sheet.Final);
+        Assert.True(sheet.IsFinal);
         Assert.Equal(7, sheet.Sessions.Count);
         Assert.All(sheet.Sessions, s => Assert.Equal("T1", s.TutorId));
-        Assert.DoesNotContain(sheet.Sessions.SelectMany(s => s.Changes), c => c.AfterCutoff);
+        Assert.DoesNotContain(sheet.Sessions.SelectMany(s => s.Changes), c => c.IsAfterCutoff);
     }
 
     [Fact]
@@ -59,7 +59,7 @@ public sealed class TutorDayEndpointTests(BrightPathApiFactory brightPathApiFact
 
         var session = Assert.Single(sheet.Sessions);
         Assert.NotNull(session.CancelledAt);
-        var late = session.Changes.Where(c => c.AfterCutoff).ToList();
+        var late = session.Changes.Where(c => c.IsAfterCutoff).ToList();
         Assert.Equal([booked.Attendees[0].Id, (Guid?)null], late.Select(c => c.AttendeeId));
         Assert.All(late, c => Assert.Equal(ChangeKind.Cancelled, c.Kind));
         Assert.Equal("sick", late[0].Note);
@@ -78,10 +78,10 @@ public sealed class TutorDayEndpointTests(BrightPathApiFactory brightPathApiFact
 
         var old = Assert.Single(before.Sessions);
         Assert.Equal(moved.Id, old.MovedTo?.Id);
-        Assert.DoesNotContain(old.Changes, c => c.AfterCutoff);
+        Assert.DoesNotContain(old.Changes, c => c.IsAfterCutoff);
         var arrived = Assert.Single(after.Sessions);
         Assert.Equal(moved.Id, arrived.Id);
         Assert.Contains(arrived.Changes, c => c is { Kind: ChangeKind.Moved, Note: "from 2026-04-02 09:00 in R6" });
-        Assert.False(after.Final);
+        Assert.False(after.IsFinal);
     }
 }

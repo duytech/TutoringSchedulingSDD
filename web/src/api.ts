@@ -7,7 +7,7 @@ export interface BookingChange {
   attendeeId: string | null
   changedAt: string
   changedBy: string | null
-  afterCutoff: boolean
+  isAfterCutoff: boolean
   note: string | null
 }
 
@@ -20,7 +20,7 @@ export interface SessionAttendee {
   cancelledAt: string | null
   cancelledBy: string | null
   chargeable: boolean
-  legacyViolation: boolean
+  hasLegacyViolation: boolean
   note: string | null
 }
 
@@ -42,7 +42,7 @@ export interface Session {
   movedToSessionId: string | null
   /** Where a moved session went. It may be on another day. */
   movedTo: MovedTo | null
-  legacyViolation: boolean
+  hasLegacyViolation: boolean
   attendees: SessionAttendee[]
   changes: BookingChange[]
 }
@@ -79,7 +79,7 @@ export interface TutorDaySheet {
   now: string
   /** 16:00 the day before: from then on, the tutor counts as told. */
   cutoff: string
-  final: boolean
+  isFinal: boolean
   sessions: Session[]
 }
 

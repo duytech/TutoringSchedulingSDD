@@ -87,10 +87,10 @@ public sealed class ScheduleRulesTests
     [InlineData("20:00", 90, false)] // ends exactly at 21:30
     [InlineData("20:30", 90, true)] // ends at 22:00
     [InlineData("21:00", 240, true)] // ends at 01:00 the next day
-    public void Session_must_fit_opening_hours(string start, int minutes, bool broken)
+    public void Session_must_fit_opening_hours(string start, int minutes, bool isBroken)
     {
         var violations = ScheduleRules.Check([Session("T1", "R1", start, minutes)], Policy);
-        Assert.Equal(broken, violations.Any(v => v.Rule == RuleCodes.OutsideHours));
+        Assert.Equal(isBroken, violations.Any(v => v.Rule == RuleCodes.OutsideHours));
     }
 
     [Fact]
@@ -136,7 +136,7 @@ public sealed class ScheduleRulesTests
     public void Six_sessions_and_a_cancelled_one_are_within_the_load()
     {
         var sessions = TutorDay(7);
-        sessions[6] = sessions[6] with { Cancelled = true };
+        sessions[6] = sessions[6] with { IsCancelled = true };
         Assert.Empty(ScheduleRules.Check(sessions, Policy));
     }
 
@@ -179,7 +179,7 @@ public sealed class ScheduleRulesTests
         // On a Monday, before opening, with three attendees, and overlapping another cancelled session.
         var broken = OnMonday(Session("T1", "R1", "08:00", 60, Booked("A"), Booked("B"), Booked("C")));
         Assert.Empty(ScheduleRules.Check(
-            [broken with { Cancelled = true }, broken with { Id = Guid.NewGuid(), Cancelled = true }], Policy));
+            [broken with { IsCancelled = true }, broken with { Id = Guid.NewGuid(), IsCancelled = true }], Policy));
     }
 
     [Fact]
@@ -247,7 +247,7 @@ public sealed class ScheduleRulesTests
     {
         var startsAt = DateTimeUtils.ConvertLocalToUtc(Policy.Zone, new DateOnly(2026, 3, 6), TimeOnly.Parse(start));
         return new RuleSession(
-            Guid.NewGuid(), tutor, tutor, room, startsAt, startsAt.AddMinutes(minutes), Cancelled: false,
+            Guid.NewGuid(), tutor, tutor, room, startsAt, startsAt.AddMinutes(minutes), IsCancelled: false,
             attendees.Length > 0 ? attendees : [Booked(Guid.NewGuid().ToString())]);
     }
 

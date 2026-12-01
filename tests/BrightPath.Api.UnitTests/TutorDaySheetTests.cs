@@ -23,7 +23,7 @@ public sealed class TutorDaySheetTests
         Assert.Equal("Ngoc Anh", sheet.TutorName);
         Assert.Equal(DateTimeOffset.Parse("2026-03-05T16:00:00+07:00"), sheet.Cutoff);
         Assert.Equal(TimeSpan.FromHours(7), sheet.Cutoff.Offset);
-        Assert.True(sheet.Final);
+        Assert.True(sheet.IsFinal);
         Assert.Equal(["L018", "L021", "L022", "L024", "L025", "L026", "L027"], sheet.Sessions.Select(Lesson));
         Assert.Empty(Late(sheet));
     }
@@ -66,7 +66,7 @@ public sealed class TutorDaySheetTests
         var tenth = Export("T1", new DateOnly(2026, 3, 10)).Sessions;
         Assert.Equal(["L033", "L034"], tenth.Select(Lesson));
         Assert.Equal(["R1", "R2"], tenth.Select(s => s.RoomId));
-        Assert.Equal([false, true], tenth.Select(s => s.LegacyViolation));
+        Assert.Equal([false, true], tenth.Select(s => s.HasLegacyViolation));
     }
 
     [Fact]
@@ -76,7 +76,7 @@ public sealed class TutorDaySheetTests
 
         Assert.Equal(["L028"], sheet.Sessions.Select(Lesson));
         Assert.Equal(DateTimeOffset.Parse("2026-03-06T16:00:00+07:00"), sheet.Cutoff);
-        Assert.False(sheet.Final);
+        Assert.False(sheet.IsFinal);
     }
 
     [Fact]
@@ -90,8 +90,8 @@ public sealed class TutorDaySheetTests
     [Theory]
     [InlineData("2026-03-05T16:00:00+07:00", true)]
     [InlineData("2026-03-05T15:59:59+07:00", false)]
-    public void Final_flips_at_the_cutoff(string now, bool final) =>
-        Assert.Equal(final, EmptyDay(DateTimeOffset.Parse(now)).Final);
+    public void Final_flips_at_the_cutoff(string now, bool isFinal) =>
+        Assert.Equal(isFinal, EmptyDay(DateTimeOffset.Parse(now)).IsFinal);
 
     [Fact]
     public void Every_seeded_session_shows_the_same_on_the_sheet_as_in_the_day_sessions()
@@ -118,7 +118,7 @@ public sealed class TutorDaySheetTests
 
     /// <summary>The changes made after the cut-off, each with its session.</summary>
     private static List<(SessionView Session, BookingChangeView Change)> Late(TutorDaySheetView sheet) =>
-        sheet.Sessions.SelectMany(s => s.Changes.Where(c => c.AfterCutoff).Select(c => (s, c))).ToList();
+        sheet.Sessions.SelectMany(s => s.Changes.Where(c => c.IsAfterCutoff).Select(c => (s, c))).ToList();
 
     private static TutorDaySheetView Export(string tutorId, DateOnly date) =>
         TutorDaySheet.Build(

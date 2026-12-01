@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest'
 import type { BookingChange, Session } from './api'
 import { changesAfterCutoff } from './tutorChanges'
 
-function change(changedAt: string, afterCutoff: boolean, attendeeId: string | null = null): BookingChange {
-  return { kind: 'cancelled', attendeeId, changedAt, changedBy: 'family', afterCutoff, note: null }
+function change(changedAt: string, isAfterCutoff: boolean, attendeeId: string | null = null): BookingChange {
+  return { kind: 'cancelled', attendeeId, changedAt, changedBy: 'family', isAfterCutoff, note: null }
 }
 
 function session(id: string, startsAt: string, roomId: string, changes: BookingChange[]): Session {
@@ -17,7 +17,7 @@ function session(id: string, startsAt: string, roomId: string, changes: BookingC
     cancelledAt: null,
     movedToSessionId: null,
     movedTo: null,
-    legacyViolation: false,
+    hasLegacyViolation: false,
     attendees: [
       {
         id: 'a1',
@@ -28,7 +28,7 @@ function session(id: string, startsAt: string, roomId: string, changes: BookingC
         cancelledAt: null,
         cancelledBy: null,
         chargeable: false,
-        legacyViolation: false,
+        hasLegacyViolation: false,
         note: null,
       },
     ],

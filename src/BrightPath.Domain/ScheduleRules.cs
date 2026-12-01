@@ -10,7 +10,7 @@ public sealed record RuleSession(
     string RoomId,
     DateTimeOffset StartsAt,
     DateTimeOffset EndsAt,
-    bool Cancelled,
+    bool IsCancelled,
     IReadOnlyList<RuleAttendee> Attendees);
 
 public sealed record RuleAttendee(Guid StudentId, string StudentName, string Status, string? LessonId);
@@ -59,7 +59,7 @@ public static class ScheduleRules
     public static List<ScheduleViolation> Check(IEnumerable<RuleSession> sessions, BookingPolicy policy)
     {
         var active = sessions
-            .Where(s => !s.Cancelled)
+            .Where(s => !s.IsCancelled)
             .Select(s => s with { Attendees = s.Attendees.Where(a => a.Status != AttendeeStatus.Cancelled).ToList() })
             .OrderBy(s => s.StartsAt).ThenBy(s => GetLowestLessonId(s), StringComparer.Ordinal)
             .ToList();
@@ -91,7 +91,7 @@ public static class ScheduleRules
         FindOverlappingPairs(sessions, s => s.TutorId).Select(p => CreateViolation(
             RuleCodes.TutorOverlap,
             [p.A, p.B],
-            (p.A.RoomId == p.B.RoomId, HaveSameStart(p.A, p.B)) switch
+            (p.A.RoomId == p.B.RoomId, HasSameStart(p.A, p.B)) switch
             {
                 (true, true) => $"{p.A.TutorId} {p.A.TutorName} has two sessions in {p.A.RoomId} at {GetLocalStartTime(p.A, policy)}.",
                 (true, false) => $"{p.A.TutorId} {p.A.TutorName} has two sessions in {p.A.RoomId}, at {GetLocalStartTime(p.A, policy)} and {GetLocalStartTime(p.B, policy)}.",
@@ -105,11 +105,11 @@ public static class ScheduleRules
             .SelectMany(s => s.Attendees.Select(a => (Attendee: a, Session: s)))
             .GroupBy(x => x.Attendee.StudentId)
             .SelectMany(g => ListPairs(g.ToList()))
-            .Where(p => p.A.Session.Id != p.B.Session.Id && Overlaps(p.A.Session, p.B.Session))
+            .Where(p => p.A.Session.Id != p.B.Session.Id && IsOverlapping(p.A.Session, p.B.Session))
             .Select(p =>
             {
                 var (a, b) = (p.A.Session, p.B.Session);
-                var where = HaveSameStart(a, b)
+                var where = HasSameStart(a, b)
                     ? $"in {GetRoomAndTutorId(a.RoomId, a.TutorId)} and in {GetRoomAndTutorId(b.RoomId, b.TutorId)} at {GetLocalStartTime(a, policy)}"
                     : $"in {GetRoomAndTutorId(a.RoomId, a.TutorId)} at {GetLocalStartTime(a, policy)} and in {GetRoomAndTutorId(b.RoomId, b.TutorId)} at {GetLocalStartTime(b, policy)}";
                 return CreateViolation(
@@ -191,13 +191,13 @@ public static class ScheduleRules
             message);
 
     // Half-open [start, end), the same as the tstzrange in the exclusion constraints.
-    private static bool Overlaps(RuleSession first, RuleSession second) => first.StartsAt < second.EndsAt && second.StartsAt < first.EndsAt;
+    private static bool IsOverlapping(RuleSession first, RuleSession second) => first.StartsAt < second.EndsAt && second.StartsAt < first.EndsAt;
 
-    private static bool HaveSameStart(RuleSession first, RuleSession second) => first.StartsAt == second.StartsAt;
+    private static bool HasSameStart(RuleSession first, RuleSession second) => first.StartsAt == second.StartsAt;
 
     private static IEnumerable<(RuleSession A, RuleSession B)> FindOverlappingPairs(
         List<RuleSession> sessions, Func<RuleSession, string> key) =>
-        sessions.GroupBy(key).SelectMany(g => ListPairs(g.ToList())).Where(p => Overlaps(p.A, p.B));
+        sessions.GroupBy(key).SelectMany(g => ListPairs(g.ToList())).Where(p => IsOverlapping(p.A, p.B));
 
     /// <summary>Every unordered pair, keeping the input order inside each pair.</summary>
     private static IEnumerable<(T A, T B)> ListPairs<T>(List<T> items) =>

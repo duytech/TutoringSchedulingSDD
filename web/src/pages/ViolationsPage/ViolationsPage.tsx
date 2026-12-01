@@ -68,9 +68,9 @@ export function ViolationsPage() {
   }, [key, from, to])
 
   const loading = loadedKey !== key
-  const badRange = error?.status === 400
+  const isBadRange = error?.status === 400
   // A list from before the range went wrong would not match the inputs, so it is hidden.
-  const report = badRange ? null : loadedReport
+  const report = isBadRange ? null : loadedReport
   const count = report?.violations.length ?? 0
 
   return (
@@ -87,7 +87,7 @@ export function ViolationsPage() {
         <RangeForm range={range} onChange={setRange} />
       </header>
 
-      {badRange ? (
+      {isBadRange ? (
         <p className="message message--error" role="alert">
           From must be on or before To.
         </p>

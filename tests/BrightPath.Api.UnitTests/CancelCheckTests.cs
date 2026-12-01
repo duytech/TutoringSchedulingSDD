@@ -20,7 +20,7 @@ public sealed class CancelCheckTests
     [InlineData("L025", "tutor", false, true)] // row 3: only a family pays
     [InlineData("L028", "family", false, false)] // row 4: tomorrow, before today's 16:00
     public void Cancel_on_the_export_is_charged_and_flagged_as_the_spec_says(
-        string lessonId, string cancelledBy, bool chargeable, bool afterCutoff)
+        string lessonId, string cancelledBy, bool chargeable, bool isAfterCutoff)
     {
         var (session, attendeeId) = FromExport(lessonId);
 
@@ -28,8 +28,8 @@ public sealed class CancelCheckTests
 
         Assert.Empty(decision.Conflicts);
         Assert.Equal(chargeable, decision.Chargeable);
-        Assert.Equal(afterCutoff, decision.AfterCutoff);
-        Assert.True(decision.CancelsSession);
+        Assert.Equal(isAfterCutoff, decision.IsAfterCutoff);
+        Assert.True(decision.IsSessionCancelled);
     }
 
     [Fact]
@@ -58,13 +58,13 @@ public sealed class CancelCheckTests
     [Theory]
     [InlineData(0, true)]
     [InlineData(1, false)]
-    public void A_session_counts_as_started_from_its_first_minute(int minutesBefore, bool refused)
+    public void A_session_counts_as_started_from_its_first_minute(int minutesBefore, bool isRefused)
     {
         var session = Session(Start, Booked("A"));
 
         var decision = CancelCheck.Decide(session, session.Attendees[0].Id, "centre", Start.AddMinutes(-minutesBefore), Policy);
 
-        Assert.Equal(refused, decision.Conflicts.Any(c => c.Rule == RuleCodes.AlreadyStarted));
+        Assert.Equal(isRefused, decision.Conflicts.Any(c => c.Rule == RuleCodes.AlreadyStarted));
     }
 
     [Theory]
@@ -85,13 +85,13 @@ public sealed class CancelCheckTests
         var pair = Session(Start, Booked("A"), Booked("B"));
         var now = Start.AddDays(-2);
 
-        Assert.False(CancelCheck.Decide(pair, pair.Attendees[0].Id, "family", now, Policy).CancelsSession);
+        Assert.False(CancelCheck.Decide(pair, pair.Attendees[0].Id, "family", now, Policy).IsSessionCancelled);
 
         var oneLeft = pair with
         {
             Attendees = [pair.Attendees[0] with { Status = AttendeeStatus.Cancelled, CancelledAt = now }, pair.Attendees[1]],
         };
-        Assert.True(CancelCheck.Decide(oneLeft, oneLeft.Attendees[1].Id, "family", now, Policy).CancelsSession);
+        Assert.True(CancelCheck.Decide(oneLeft, oneLeft.Attendees[1].Id, "family", now, Policy).IsSessionCancelled);
     }
 
     [Theory]

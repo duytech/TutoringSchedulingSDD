@@ -34,11 +34,11 @@ public sealed class CancelAttendeeTests(BrightPathApiFactory brightPathApiFactor
         Assert.Equal(CancelledBy.Family, attendee.CancelledBy);
         Assert.True(attendee.Chargeable);
         Assert.NotNull(session.CancelledAt);
-        Assert.Contains(session.Changes, c => c.AfterCutoff);
+        Assert.Contains(session.Changes, c => c.IsAfterCutoff);
 
         var cancels = session.Changes.Where(c => c.Kind == ChangeKind.Cancelled).ToList();
         Assert.Equal(2, cancels.Count);
-        Assert.All(cancels, c => Assert.True(c.AfterCutoff));
+        Assert.All(cancels, c => Assert.True(c.IsAfterCutoff));
         Assert.Equal("flu", cancels.Single(c => c.AttendeeId == attendee.Id).Note);
         Assert.Single(cancels, c => c.AttendeeId is null);
 

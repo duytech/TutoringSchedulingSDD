@@ -82,7 +82,7 @@ public sealed class SessionConflictTests(BrightPathApiFactory brightPathApiFacto
         var change = Assert.Single(session.Changes);
         Assert.Equal(ChangeKind.Created, change.Kind);
         Assert.Equal(CancelledBy.Centre, change.ChangedBy);
-        Assert.False(change.AfterCutoff);
+        Assert.False(change.IsAfterCutoff);
 
         var day = await ApiCalls.GetDaySessions(_client, "2026-03-18");
         Assert.Equal([created.Id], day.Sessions.Where(s => s.RoomId == "R5").Select(s => s.Id));

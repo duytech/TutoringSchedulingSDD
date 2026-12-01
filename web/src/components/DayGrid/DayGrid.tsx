@@ -23,7 +23,7 @@ export function DayGrid({ day, roomIds, tutorColour, onGoToDate, onSelect, selec
 
   const labels = Array.from({ length: rows / 2 }, (_, index) => opens + index * 30)
   const nowRow = localDate(day.now) === day.date ? (minutesOf(day.now) - opens) / OPENING.stepMin : null
-  const showNow = nowRow !== null && nowRow >= 0 && nowRow <= rows
+  const isNowVisible = nowRow !== null && nowRow >= 0 && nowRow <= rows
 
   const gridStyle = { '--rooms': roomIds.length, '--rows': rows } as CSSProperties
 
@@ -58,11 +58,11 @@ export function DayGrid({ day, roomIds, tutorColour, onGoToDate, onSelect, selec
           now={day.now}
           onGoToDate={onGoToDate}
           onSelect={onSelect}
-          selected={session.id === selectedSessionId}
+          isSelected={session.id === selectedSessionId}
         />
       ))}
 
-      {showNow && (
+      {isNowVisible && (
         <div
           className="grid__now"
           style={{ gridRow: Math.floor(nowRow) + 2, top: `${(nowRow % 1) * 100}%` }}

@@ -102,7 +102,7 @@ describe('DayPage', () => {
           attendeeId: 'attendee-1',
           changedAt: NOW,
           changedBy: 'family',
-          afterCutoff: true,
+          isAfterCutoff: true,
           note: null,
         },
       ],

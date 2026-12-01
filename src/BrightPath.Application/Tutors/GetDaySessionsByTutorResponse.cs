@@ -10,7 +10,7 @@ public sealed record GetDaySessionsByTutorResponse(
     DateTimeOffset EndsAt,
     DateTimeOffset? CancelledAt,
     Guid? MovedToSessionId,
-    bool LegacyViolation,
+    bool HasLegacyViolation,
     IReadOnlyList<GetDaySessionsByTutorResponse.Attendee> Attendees)
 {
     public sealed record Attendee(
@@ -22,6 +22,6 @@ public sealed record GetDaySessionsByTutorResponse(
         DateTimeOffset? CancelledAt,
         string? CancelledBy,
         bool Chargeable,
-        bool LegacyViolation,
+        bool HasLegacyViolation,
         string? Note);
 }

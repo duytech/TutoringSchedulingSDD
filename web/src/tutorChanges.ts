@@ -22,7 +22,7 @@ export function changesAfterCutoff(sessions: Session[]): TutorChange[] {
   return sessions
     .flatMap((session) =>
       session.changes
-        .filter((change) => change.afterCutoff)
+        .filter((change) => change.isAfterCutoff)
         .map((change) => ({
           sessionId: session.id,
           sessionStartsAt: session.startsAt,

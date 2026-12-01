@@ -14,7 +14,7 @@ public sealed record SessionView(
     DateTimeOffset? CancelledAt,
     Guid? MovedToSessionId,
     MovedToView? MovedTo,
-    bool LegacyViolation,
+    bool HasLegacyViolation,
     IReadOnlyList<SessionAttendeeView> Attendees,
     IReadOnlyList<BookingChangeView> Changes);
 
@@ -27,7 +27,7 @@ public sealed record SessionAttendeeView(
     DateTimeOffset? CancelledAt,
     string? CancelledBy,
     bool Chargeable,
-    bool LegacyViolation,
+    bool HasLegacyViolation,
     string? Note);
 
 public sealed record BookingChangeView(
@@ -35,7 +35,7 @@ public sealed record BookingChangeView(
     Guid? AttendeeId,
     DateTimeOffset ChangedAt,
     string? ChangedBy,
-    bool AfterCutoff,
+    bool IsAfterCutoff,
     string? Note);
 
 /// <summary>Where a moved session went. It may be on another day, so it is loaded by id, not from the day.</summary>

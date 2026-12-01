@@ -10,7 +10,7 @@ public sealed record CancelAttendee(
 
 /// <summary>Either the reasons a cancel is refused, or what it does.</summary>
 public sealed record CancelDecision(
-    IReadOnlyList<ScheduleViolation> Conflicts, bool Chargeable, bool AfterCutoff, bool CancelsSession);
+    IReadOnlyList<ScheduleViolation> Conflicts, bool Chargeable, bool IsAfterCutoff, bool IsSessionCancelled);
 
 /// <summary>
 /// Cancelling one attendee: refused once the session has started or when the attendee is already cancelled.
@@ -44,14 +44,14 @@ public static class CancelCheck
 
         if (conflicts.Count > 0)
         {
-            return new CancelDecision(conflicts, Chargeable: false, AfterCutoff: false, CancelsSession: false);
+            return new CancelDecision(conflicts, Chargeable: false, IsAfterCutoff: false, IsSessionCancelled: false);
         }
 
         return new CancelDecision(
             [],
             policy.IsChargeable(cancelledBy, now, session.StartsAt),
             policy.IsAfterCutoff(now, session.StartsAt),
-            CancelsSession: session.Attendees.All(a => a.Id == attendeeId || a.Status != AttendeeStatus.Booked));
+            IsSessionCancelled: session.Attendees.All(a => a.Id == attendeeId || a.Status != AttendeeStatus.Booked));
 
         ScheduleViolation Conflict(string rule, string message) =>
             new(

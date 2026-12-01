@@ -75,11 +75,11 @@ public sealed class CancelAttendeeHandler(
             Kind = ChangeKind.Cancelled,
             ChangedAt = now,
             ChangedBy = request.CancelledBy,
-            AfterCutoff = decision.AfterCutoff,
+            AfterCutoff = decision.IsAfterCutoff,
             Note = request.Note,
         });
 
-        if (decision.CancelsSession)
+        if (decision.IsSessionCancelled)
         {
             // The last one out cancels the session, with a change of its own so the tutor sees the slot is gone.
             session.CancelledAt = now;
@@ -90,7 +90,7 @@ public sealed class CancelAttendeeHandler(
                 Kind = ChangeKind.Cancelled,
                 ChangedAt = now,
                 ChangedBy = request.CancelledBy,
-                AfterCutoff = decision.AfterCutoff,
+                AfterCutoff = decision.IsAfterCutoff,
             });
         }
 

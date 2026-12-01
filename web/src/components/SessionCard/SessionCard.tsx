@@ -3,7 +3,7 @@ import type { Session } from '../../api'
 import { localDate, localTime } from '../../dates'
 import { movedLabel } from '../../labels'
 import type { Placement } from '../../layout'
-import { changedAfterCutoff, isCancelled, sessionState } from '../../sessionStatus'
+import { hasChangeAfterCutoff, isCancelled, sessionState } from '../../sessionStatus'
 import './SessionCard.css'
 
 const FLAG_TITLE = 'Loaded from the export; breaks a centre rule. See /api/reports/violations.'
@@ -21,12 +21,12 @@ interface Props {
   /** Opens the session in the booking panel. Without it (the tutor's page), the card does nothing on click. */
   onSelect?: (session: Session) => void
   /** The session open in the booking panel. */
-  selected?: boolean
+  isSelected?: boolean
 }
 
-export function SessionCard({ session, placement, tutorColour, shownDate, now, onGoToDate, onSelect, selected }: Props) {
-  const flagged = session.legacyViolation || session.attendees.some((attendee) => attendee.legacyViolation)
-  const lateChanges = session.changes.filter((change) => change.afterCutoff)
+export function SessionCard({ session, placement, tutorColour, shownDate, now, onGoToDate, onSelect, isSelected }: Props) {
+  const flagged = session.hasLegacyViolation || session.attendees.some((attendee) => attendee.hasLegacyViolation)
+  const lateChanges = session.changes.filter((change) => change.isAfterCutoff)
   const moved = session.movedTo ? movedLabel(shownDate, session.movedTo) : null
   const movedToDate = moved?.otherDate
   const classes = [
@@ -35,7 +35,7 @@ export function SessionCard({ session, placement, tutorColour, shownDate, now, o
     isCancelled(session) ? 'card--cancelled' : '',
     placement ? '' : 'card--row',
     onSelect ? 'card--selectable' : '',
-    selected ? 'card--selected' : '',
+    isSelected ? 'card--selected' : '',
   ].filter(Boolean)
 
   const style = {
@@ -107,7 +107,7 @@ export function SessionCard({ session, placement, tutorColour, shownDate, now, o
             {moved.text}
           </div>
         ))}
-      {changedAfterCutoff(session) && (
+      {hasChangeAfterCutoff(session) && (
         <div
           className="card__badge"
           title={lateChanges

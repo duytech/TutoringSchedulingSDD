@@ -55,8 +55,8 @@ describe('changeLine', () => {
 
 describe('cutoffLine', () => {
   it('says since when the day is final, or until when it is not', () => {
-    expect(cutoffLine({ cutoff: '2026-03-05T16:00:00+07:00', final: true })).toBe('Final since Thu 5 Mar 16:00')
-    expect(cutoffLine({ cutoff: '2026-03-06T16:00:00+07:00', final: false })).toBe('Not final until Fri 6 Mar 16:00')
+    expect(cutoffLine({ cutoff: '2026-03-05T16:00:00+07:00', isFinal: true })).toBe('Final since Thu 5 Mar 16:00')
+    expect(cutoffLine({ cutoff: '2026-03-06T16:00:00+07:00', isFinal: false })).toBe('Not final until Fri 6 Mar 16:00')
   })
 })
 
@@ -81,12 +81,12 @@ describe('ruleLabel for the write-only codes', () => {
 })
 
 describe('cancelOutcomeLine', () => {
-  const cancelled = (afterCutoff: boolean) => ({
+  const cancelled = (isAfterCutoff: boolean) => ({
     kind: 'cancelled' as const,
     attendeeId: 'attendee-1',
     changedAt: '2026-03-06T10:00:00+07:00',
     changedBy: 'family',
-    afterCutoff,
+    isAfterCutoff,
     note: null,
   })
 

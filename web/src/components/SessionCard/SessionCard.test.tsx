@@ -11,7 +11,7 @@ const moved = aSession({
   movedTo: { id: 'new', startsAt: '2026-03-07T14:00:00+07:00', roomId: 'R3' },
 })
 
-function renderCard(props: { onSelect?: () => void; selected?: boolean; onGoToDate?: () => void } = {}) {
+function renderCard(props: { onSelect?: () => void; isSelected?: boolean; onGoToDate?: () => void } = {}) {
   render(
     <SessionCard
       session={moved}
@@ -20,7 +20,7 @@ function renderCard(props: { onSelect?: () => void; selected?: boolean; onGoToDa
       now={NOW}
       onGoToDate={props.onGoToDate ?? vi.fn()}
       onSelect={props.onSelect}
-      selected={props.selected}
+      isSelected={props.isSelected}
     />,
   )
   return screen.getByRole('article')
@@ -71,6 +71,6 @@ describe('SessionCard', () => {
   })
 
   it('marks the selected card', () => {
-    expect(renderCard({ onSelect: vi.fn(), selected: true })).toHaveClass('card--selected')
+    expect(renderCard({ onSelect: vi.fn(), isSelected: true })).toHaveClass('card--selected')
   })
 })

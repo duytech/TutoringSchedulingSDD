@@ -78,10 +78,10 @@ public sealed class CentreRulesTests
     [Theory]
     [InlineData(6, false)]
     [InlineData(7, true)]
-    public void A_tutor_may_have_at_most_six_bookings_a_day(int bookings, bool broken)
+    public void A_tutor_may_have_at_most_six_bookings_a_day(int bookings, bool isBroken)
     {
         var rules = FindBrokenRules([.. TutorDay("T1", "R1", Friday, bookings)]);
-        Assert.Equal(broken, rules.Contains(RuleCodes.TutorLoad));
+        Assert.Equal(isBroken, rules.Contains(RuleCodes.TutorLoad));
     }
 
     [Fact]
@@ -107,10 +107,10 @@ public sealed class CentreRulesTests
     [InlineData("2026-03-07", false)] // Saturday
     [InlineData("2026-03-08", false)] // Sunday
     [InlineData("2026-03-09", true)] // Monday
-    public void The_centre_teaches_tuesday_to_sunday(string date, bool broken)
+    public void The_centre_teaches_tuesday_to_sunday(string date, bool isBroken)
     {
         var rules = FindBrokenRules(Lesson("T1", "R1", date, "10:00", 60));
-        Assert.Equal(broken, rules.Contains(RuleCodes.ClosedDay));
+        Assert.Equal(isBroken, rules.Contains(RuleCodes.ClosedDay));
     }
 
     // Opening days: "Lessons run from mid-morning to mid-evening." Times clearly inside or outside, not the exact edge.
@@ -118,17 +118,17 @@ public sealed class CentreRulesTests
     [InlineData("07:00", true)] // early morning
     [InlineData("14:00", false)] // afternoon
     [InlineData("22:00", true)] // night
-    public void Lessons_run_from_mid_morning_to_mid_evening(string start, bool broken)
+    public void Lessons_run_from_mid_morning_to_mid_evening(string start, bool isBroken)
     {
         var rules = FindBrokenRules(Lesson("T1", "R1", Friday, start, 60));
-        Assert.Equal(broken, rules.Contains(RuleCodes.OutsideHours));
+        Assert.Equal(isBroken, rules.Contains(RuleCodes.OutsideHours));
     }
 
     // Late cancellation: "Cancelling frees the room and the slot."
     [Fact]
     public void Cancelling_frees_the_room_and_the_slot()
     {
-        var cancelled = Lesson("T1", "R1", Friday, "09:00", 60) with { Cancelled = true };
+        var cancelled = Lesson("T1", "R1", Friday, "09:00", 60) with { IsCancelled = true };
         var rules = FindBrokenRules(cancelled, Lesson("T2", "R1", Friday, "09:00", 60));
         Assert.Empty(rules);
     }
@@ -170,11 +170,11 @@ public sealed class CentreRulesTests
     [InlineData(240, false)]
     [InlineData(239, true)]
     [InlineData(60, true)]
-    public void A_family_cancels_free_up_to_four_hours_before(int minutesBefore, bool charged)
+    public void A_family_cancels_free_up_to_four_hours_before(int minutesBefore, bool isCharged)
     {
         var startsAt = LocalInstant(Friday, "14:00");
         var cancelledAt = startsAt.AddMinutes(-minutesBefore);
-        Assert.Equal(charged, Policy.IsChargeable(CancelledBy.Family, cancelledAt, startsAt));
+        Assert.Equal(isCharged, Policy.IsChargeable(CancelledBy.Family, cancelledAt, startsAt));
     }
 
     // Cut-off: "Tomorrow's schedule is final at 16:00 today."
@@ -183,11 +183,11 @@ public sealed class CentreRulesTests
     [InlineData("2026-03-06", "15:59", false)] // the day before, just before the cut-off
     [InlineData("2026-03-06", "16:00", true)] // the day before, at the cut-off
     [InlineData("2026-03-07", "08:00", true)] // the same morning
-    public void Tomorrows_schedule_is_final_at_16_00_today(string changeDate, string changeTime, bool afterCutoff)
+    public void Tomorrows_schedule_is_final_at_16_00_today(string changeDate, string changeTime, bool isAfterCutoff)
     {
         var startsAt = LocalInstant(Saturday, "14:00");
         var changedAt = LocalInstant(changeDate, changeTime);
-        Assert.Equal(afterCutoff, Policy.IsAfterCutoff(changedAt, startsAt));
+        Assert.Equal(isAfterCutoff, Policy.IsAfterCutoff(changedAt, startsAt));
     }
 
     // Readings we chose: these depend on an answer in DECISIONS.md, not on the brief alone.
@@ -242,7 +242,7 @@ public sealed class CentreRulesTests
         var startsAt = LocalInstant(date, start);
         var attendees = students.Length > 0 ? students : [Student(Guid.NewGuid().ToString())];
         return new RuleSession(
-            Guid.NewGuid(), tutor, tutor, room, startsAt, startsAt.AddMinutes(minutes), Cancelled: false, attendees);
+            Guid.NewGuid(), tutor, tutor, room, startsAt, startsAt.AddMinutes(minutes), IsCancelled: false, attendees);
     }
 
     /// <summary>Hourly lessons for one tutor in one room, from 09:00.</summary>

@@ -18,6 +18,6 @@ export function isCancelled(session: Pick<Session, 'cancelledAt'>): boolean {
 }
 
 /** True when any change to the session came after the tutor was told (16:00 the day before). */
-export function changedAfterCutoff(session: Pick<Session, 'changes'>): boolean {
-  return session.changes.some((change) => change.afterCutoff)
+export function hasChangeAfterCutoff(session: Pick<Session, 'changes'>): boolean {
+  return session.changes.some((change) => change.isAfterCutoff)
 }
