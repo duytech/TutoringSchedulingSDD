@@ -12,7 +12,8 @@ public sealed class GetViolationsHandler(ISessionRepository sessionRepository, B
     /// <summary>Both bounds are local dates, optional and inclusive.</summary>
     public async Task<Result<ViolationReport>> HandleAsync(DateOnly? from, DateOnly? to, CancellationToken ct)
     {
-        if (from > to)
+        var isRangeReversed = from > to;
+        if (isRangeReversed)
         {
             return new BadRequestError("Invalid date range", $"'from' ({from:yyyy-MM-dd}) is after 'to' ({to:yyyy-MM-dd}).");
         }

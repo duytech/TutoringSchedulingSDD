@@ -246,9 +246,10 @@ public sealed class ScheduleRulesTests
         string tutor, string room, string start, int minutes, params RuleAttendee[] attendees)
     {
         var startsAt = DateTimeUtils.ConvertLocalToUtc(Policy.Zone, new DateOnly(2026, 3, 6), TimeOnly.Parse(start));
+        RuleAttendee[] sessionAttendees = attendees.Length > 0 ? attendees : [Booked(Guid.NewGuid().ToString())];
         return new RuleSession(
             Guid.NewGuid(), tutor, tutor, room, startsAt, startsAt.AddMinutes(minutes), IsCancelled: false,
-            attendees.Length > 0 ? attendees : [Booked(Guid.NewGuid().ToString())]);
+            sessionAttendees);
     }
 
     /// <summary>Moves a Friday session to Monday 2026-03-09.</summary>

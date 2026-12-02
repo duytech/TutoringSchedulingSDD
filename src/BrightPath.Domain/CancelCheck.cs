@@ -25,12 +25,13 @@ public static class CancelCheck
         var attendee = session.Attendees.Single(a => a.Id == attendeeId);
         var conflicts = new List<ScheduleViolation>();
 
-        if (now >= session.StartsAt)
+        var hasStarted = now >= session.StartsAt;
+        if (hasStarted)
         {
-            conflicts.Add(Conflict(
-                RuleCodes.AlreadyStarted,
+            var message =
                 $"The session started at {DateTimeUtils.FormatLocalDateTime(policy.Zone, session.StartsAt)}, " +
-                $"before now ({DateTimeUtils.FormatLocalDateTime(policy.Zone, now)})."));
+                $"before now ({DateTimeUtils.FormatLocalDateTime(policy.Zone, now)}).";
+            conflicts.Add(Conflict(RuleCodes.AlreadyStarted, message));
         }
 
         if (attendee.Status == AttendeeStatus.Cancelled)
@@ -53,9 +54,10 @@ public static class CancelCheck
             policy.IsAfterCutoff(now, session.StartsAt),
             IsSessionCancelled: session.Attendees.All(a => a.Id == attendeeId || a.Status != AttendeeStatus.Booked));
 
-        ScheduleViolation Conflict(string rule, string message) =>
-            new(
-                rule, DateTimeUtils.GetLocalDate(policy.Zone, session.StartsAt), [session.Id],
-                attendee.LessonId is { } l ? [l] : [], message);
+        ScheduleViolation Conflict(string rule, string message)
+        {
+            string[] lessonIds = attendee.LessonId is { } lessonId ? [lessonId] : [];
+            return new(rule, DateTimeUtils.GetLocalDate(policy.Zone, session.StartsAt), [session.Id], lessonIds, message);
+        }
     }
 }

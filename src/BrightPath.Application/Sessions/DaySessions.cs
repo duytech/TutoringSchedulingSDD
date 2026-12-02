@@ -31,6 +31,9 @@ public static class DaySessions
         IReadOnlyDictionary<Guid, MovedToView>? moveTargets)
     {
         var changeViews = BookingChangeViews.From(changes, policy);
+        var movedTo = s.MovedToSessionId is { } to && moveTargets?.GetValueOrDefault(to) is { } target
+            ? target with { StartsAt = DateTimeUtils.ToLocal(policy.Zone, target.StartsAt) }
+            : null;
 
         return new SessionView(
             s.Id,
@@ -41,9 +44,7 @@ public static class DaySessions
             DateTimeUtils.ToLocal(policy.Zone, s.EndsAt),
             DateTimeUtils.ToLocal(policy.Zone, s.CancelledAt),
             s.MovedToSessionId,
-            s.MovedToSessionId is { } to && moveTargets?.GetValueOrDefault(to) is { } target
-                ? target with { StartsAt = DateTimeUtils.ToLocal(policy.Zone, target.StartsAt) }
-                : null,
+            movedTo,
             s.HasLegacyViolation,
             s.Attendees
                 .OrderBy(a => a.LessonId is null).ThenBy(a => a.LessonId, StringComparer.Ordinal).ThenBy(a => a.StudentName, StringComparer.Ordinal)

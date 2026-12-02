@@ -32,17 +32,20 @@ public sealed class MoveSessionHandler(
             errors["startsAt"] = [SessionInput.StartsAtError];
         }
 
-        if (request.RoomId is { } roomId && !await roomRepository.ExistsAsync(roomId, ct))
+        var isRoomUnknown = request.RoomId is { } roomId && !await roomRepository.ExistsAsync(roomId, ct);
+        if (isRoomUnknown)
         {
-            errors["roomId"] = [$"No room '{roomId}'."];
+            errors["roomId"] = [$"No room '{request.RoomId}'."];
         }
 
-        if (request.DurationMin is { } duration && !SessionInput.Durations.Contains(duration))
+        var isDurationInvalid = request.DurationMin is { } duration && !SessionInput.Durations.Contains(duration);
+        if (isDurationInvalid)
         {
             errors["durationMin"] = [SessionInput.DurationError];
         }
 
-        if (request.MovedBy is not { } movedBy || !CancelledBy.All.Contains(movedBy))
+        var isMovedByValid = request.MovedBy is { } movedBy && CancelledBy.All.Contains(movedBy);
+        if (!isMovedByValid)
         {
             errors["movedBy"] = [$"Must be one of: {string.Join(", ", CancelledBy.All)}."];
         }

@@ -75,7 +75,8 @@ export function layoutDay(
     }
 
     for (const interval of inRoom) {
-      if (interval.start >= groupEnd) {
+      const startsNewGroup = interval.start >= groupEnd
+      if (startsNewGroup) {
         closeGroup()
       }
       let lane = laneEnds.findIndex((end) => end <= interval.start)
@@ -87,10 +88,12 @@ export function layoutDay(
       }
       groupEnd = Math.max(groupEnd, interval.end)
       group.push({ id: interval.id, lane })
+      const rowStart = (interval.start - opens) / window.stepMin
+      const rowSpan = (interval.end - interval.start) / window.stepMin
       placements.set(interval.id, {
         column,
-        rowStart: (interval.start - opens) / window.stepMin,
-        rowSpan: (interval.end - interval.start) / window.stepMin,
+        rowStart,
+        rowSpan,
         lane,
         lanes: 1,
       })

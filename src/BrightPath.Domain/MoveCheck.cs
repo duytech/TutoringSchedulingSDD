@@ -21,14 +21,13 @@ public static class MoveCheck
         MoveSource old, RuleSession candidate, IEnumerable<RuleSession> sameDay, DateTimeOffset now, BookingPolicy policy)
     {
         var conflicts = new List<ScheduleViolation>();
-        if (now >= old.StartsAt)
+        var hasStarted = now >= old.StartsAt;
+        if (hasStarted)
         {
-            conflicts.Add(CreateOldConflict(
-                old,
-                RuleCodes.AlreadyStarted,
+            var message =
                 $"The session started at {DateTimeUtils.FormatLocalDateTime(policy.Zone, old.StartsAt)}, " +
-                $"before now ({DateTimeUtils.FormatLocalDateTime(policy.Zone, now)}).",
-                policy));
+                $"before now ({DateTimeUtils.FormatLocalDateTime(policy.Zone, now)}).";
+            conflicts.Add(CreateOldConflict(old, RuleCodes.AlreadyStarted, message, policy));
         }
 
         if (old.CancelledAt is { } cancelledAt)

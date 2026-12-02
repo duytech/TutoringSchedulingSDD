@@ -175,7 +175,8 @@ export function fetchStudents(): Promise<Student[]> {
 /** One tutor's day. An unknown tutor throws an ApiError with status 404. */
 export function fetchTutorDay(tutorId: string, date?: string): Promise<TutorDaySheet> {
   const path = `/api/tutors/${encodeURIComponent(tutorId)}/day`
-  return getJson<TutorDaySheet>(date ? `${path}?date=${date}` : path)
+  const url = date ? `${path}?date=${date}` : path
+  return getJson<TutorDaySheet>(url)
 }
 
 /** Every rule break between two dates. A missing date leaves that end open. `from` after `to` throws status 400. */
@@ -228,11 +229,14 @@ async function postJson(url: string, body: unknown): Promise<WriteResult> {
       errors?: Record<string, string[]>
       conflicts?: ScheduleViolation[]
     }
-    if (response.status === 400 && problem.errors) {
-      return { kind: 'invalid', errors: problem.errors }
+    const { errors, conflicts } = problem
+    const isInvalid = response.status === 400 && errors !== undefined
+    if (isInvalid) {
+      return { kind: 'invalid', errors }
     }
-    if (response.status === 409 && problem.conflicts) {
-      return { kind: 'conflict', conflicts: problem.conflicts }
+    const isConflict = response.status === 409 && conflicts !== undefined
+    if (isConflict) {
+      return { kind: 'conflict', conflicts }
     }
   }
   throw new ApiError(`The API answered ${response.status}.`, response.status)

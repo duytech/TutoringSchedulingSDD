@@ -90,7 +90,8 @@ export function DayPage() {
     setPanel({ kind: 'session', session, outcome })
     setReloadKey((key) => key + 1)
     const writtenDate = localDate(session.startsAt)
-    if (writtenDate !== day?.date) {
+    const isOtherDate = writtenDate !== day?.date
+    if (isOtherDate) {
       goToDate(writtenDate)
     }
   }
@@ -99,11 +100,12 @@ export function DayPage() {
     panel?.kind === 'session'
       ? (day?.sessions.find((session) => session.id === panel.session.id) ?? panel.session)
       : null
+  const title = day ? longDate(day.date) : 'Today'
 
   return (
     <main className="page">
       <PageHeader
-        title={day ? longDate(day.date) : 'Today'}
+        title={title}
         date={day?.date ?? null}
         now={day?.now ?? null}
         loading={loading}

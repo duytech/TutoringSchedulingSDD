@@ -12,13 +12,14 @@ const moved = aSession({
 })
 
 function renderCard(props: { onSelect?: () => void; isSelected?: boolean; onGoToDate?: () => void } = {}) {
+  const onGoToDate = props.onGoToDate ?? vi.fn()
   render(
     <SessionCard
       session={moved}
       tutorColour="#123456"
       shownDate="2026-03-06"
       now={NOW}
-      onGoToDate={props.onGoToDate ?? vi.fn()}
+      onGoToDate={onGoToDate}
       onSelect={props.onSelect}
       isSelected={props.isSelected}
     />,

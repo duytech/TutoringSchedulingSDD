@@ -8,8 +8,10 @@ export type SessionState = 'past' | 'in-progress' | 'upcoming'
  */
 export function sessionState(session: Pick<Session, 'startsAt' | 'endsAt'>, now: string): SessionState {
   const at = Date.parse(now)
-  if (at >= Date.parse(session.endsAt)) return 'past'
-  if (at >= Date.parse(session.startsAt)) return 'in-progress'
+  const hasEnded = at >= Date.parse(session.endsAt)
+  if (hasEnded) return 'past'
+  const hasStarted = at >= Date.parse(session.startsAt)
+  if (hasStarted) return 'in-progress'
   return 'upcoming'
 }
 
