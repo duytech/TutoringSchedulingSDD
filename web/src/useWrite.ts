@@ -34,7 +34,8 @@ export function useWrite(onDone: (session: Session) => void) {
 
 /** The 400 message for one field, if there is one. */
 export function fieldError(problem: WriteProblem | null, field: string): string | null {
-  if (problem?.kind !== 'invalid' || !(field in problem.errors)) {
+  const hasFieldError = problem?.kind === 'invalid' && field in problem.errors
+  if (!hasFieldError) {
     return null
   }
   return problem.errors[field].join(' ')

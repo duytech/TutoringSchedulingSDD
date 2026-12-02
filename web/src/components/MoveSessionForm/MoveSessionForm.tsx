@@ -33,6 +33,7 @@ export function MoveSessionForm({ session, now, rooms, onMoved }: Props) {
         note: form.note || null,
       }),
     )
+  const isSubmitDisabled = sending || isUnchangedMove(form, session)
 
   return (
     <form
@@ -114,7 +115,7 @@ export function MoveSessionForm({ session, now, rooms, onMoved }: Props) {
 
       <WriteProblemMessage problem={problem} fields={FIELDS} />
       <div className="form__actions">
-        <button type="submit" disabled={sending || isUnchangedMove(form, session)}>
+        <button type="submit" disabled={isSubmitDisabled}>
           Move
         </button>
       </div>

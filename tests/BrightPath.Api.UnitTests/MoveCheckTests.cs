@@ -93,9 +93,11 @@ public sealed class MoveCheckTests
         var local = DateTime.Parse(start, System.Globalization.CultureInfo.InvariantCulture);
         var startsAt = DateTimeUtils.ConvertLocalToUtc(
             Policy.Zone, DateOnly.FromDateTime(local), TimeOnly.FromDateTime(local));
+        var roomId = room ?? session.RoomId;
+        var endsAt = startsAt + (session.EndsAt - session.StartsAt);
         var candidate = new RuleSession(
             Guid.NewGuid(), session.TutorId, Plan.Tutors.Single(t => t.Id == session.TutorId).Name,
-            room ?? session.RoomId, startsAt, startsAt + (session.EndsAt - session.StartsAt), IsCancelled: false,
+            roomId, startsAt, endsAt, IsCancelled: false,
             session.Attendees
                 .Where(a => a.Status == AttendeeStatus.Booked)
                 .Select(a => new RuleAttendee(a.StudentId, names[a.StudentId], AttendeeStatus.Booked, null))

@@ -37,8 +37,9 @@ export function fakeFetch(routes: FakeRoutes): SeenRequest[] {
     }
     const route = routes[key]
     const answer = typeof route === 'function' ? route(request) : route
+    const body = answer.body === undefined ? null : JSON.stringify(answer.body)
     return Promise.resolve(
-      new Response(answer.body === undefined ? null : JSON.stringify(answer.body), {
+      new Response(body, {
         status: answer.status,
         headers: { 'Content-Type': 'application/json' },
       }),

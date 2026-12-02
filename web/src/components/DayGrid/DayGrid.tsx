@@ -48,19 +48,22 @@ export function DayGrid({ day, roomIds, tutorColour, onGoToDate, onSelect, selec
         </div>
       ))}
 
-      {day.sessions.map((session) => (
-        <SessionCard
-          key={session.id}
-          session={session}
-          placement={placements.get(session.id)}
-          tutorColour={tutorColour(session.tutorId)}
-          shownDate={day.date}
-          now={day.now}
-          onGoToDate={onGoToDate}
-          onSelect={onSelect}
-          isSelected={session.id === selectedSessionId}
-        />
-      ))}
+      {day.sessions.map((session) => {
+        const isSelected = session.id === selectedSessionId
+        return (
+          <SessionCard
+            key={session.id}
+            session={session}
+            placement={placements.get(session.id)}
+            tutorColour={tutorColour(session.tutorId)}
+            shownDate={day.date}
+            now={day.now}
+            onGoToDate={onGoToDate}
+            onSelect={onSelect}
+            isSelected={isSelected}
+          />
+        )
+      })}
 
       {isNowVisible && (
         <div

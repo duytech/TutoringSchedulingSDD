@@ -46,11 +46,12 @@ export function TutorDayPage() {
   const loading = loadedFor?.tutor !== tutor || loadedFor.date !== date
   // A sheet left over from before the tutor changed would show the wrong tutor, so only a match counts.
   const sheet = loadedSheet?.tutorId === tutor ? loadedSheet : null
+  const title = sheet ? `${sheet.tutorName} (${sheet.tutorId}) · ${longDate(sheet.date)}` : 'Today'
 
   return (
     <main className="page">
       <PageHeader
-        title={sheet ? `${sheet.tutorName} (${sheet.tutorId}) · ${longDate(sheet.date)}` : 'Today'}
+        title={title}
         date={sheet?.date ?? null}
         now={sheet?.now ?? null}
         loading={loading}

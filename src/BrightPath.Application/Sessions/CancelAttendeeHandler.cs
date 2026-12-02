@@ -19,7 +19,8 @@ public sealed class CancelAttendeeHandler(
         Guid sessionId, Guid attendeeId, CancelAttendeeRequest request, CancellationToken ct)
     {
         var errors = new Dictionary<string, string[]>();
-        if (request.CancelledBy is not { } cancelledBy || !CancelledBy.All.Contains(cancelledBy))
+        var isCancelledByValid = request.CancelledBy is { } cancelledBy && CancelledBy.All.Contains(cancelledBy);
+        if (!isCancelledByValid)
         {
             errors["cancelledBy"] = [$"Must be one of: {string.Join(", ", CancelledBy.All)}."];
         }
@@ -39,10 +40,16 @@ public sealed class CancelAttendeeHandler(
         // Two cancels on one session take turns, so the last one out always sees the other one gone
         // and cancels the session.
         var session = await sessionRepository.GetForUpdateAsync(sessionId, ct);
-        var attendee = session?.Attendees.SingleOrDefault(a => a.Id == attendeeId);
-        if (session is null || attendee is null)
+        var notFound = new NotFoundError("Attendee not found", $"Session {sessionId} has no attendee {attendeeId}.");
+        if (session is null)
         {
-            return new NotFoundError("Attendee not found", $"Session {sessionId} has no attendee {attendeeId}.");
+            return notFound;
+        }
+
+        var attendee = session.Attendees.SingleOrDefault(a => a.Id == attendeeId);
+        if (attendee is null)
+        {
+            return notFound;
         }
 
         var now = timeProvider.GetUtcNow();

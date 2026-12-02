@@ -46,24 +46,28 @@ public sealed class CreateSessionHandler(
             errors["startsAt"] = [SessionInput.StartsAtError];
         }
 
-        if (request.DurationMin is not { } duration || !SessionInput.Durations.Contains(duration))
+        var isDurationValid = request.DurationMin is { } duration && SessionInput.Durations.Contains(duration);
+        if (!isDurationValid)
         {
             errors["durationMin"] = [SessionInput.DurationError];
         }
 
         var studentIds = request.StudentIds ?? [];
         var foundStudents = await studentRepository.FindManyAsync(studentIds, ct);
+        var foundStudentIds = foundStudents.Select(student => student.Id);
+        var unknownStudentIds = studentIds.Except(foundStudentIds).ToList();
+        var hasDuplicateStudents = studentIds.Distinct().Count() != studentIds.Length;
         if (studentIds.Length == 0)
         {
             errors["studentIds"] = ["At least one student is required."];
         }
-        else if (studentIds.Distinct().Count() != studentIds.Length)
+        else if (hasDuplicateStudents)
         {
             errors["studentIds"] = ["A student is listed twice."];
         }
-        else if (studentIds.Except(foundStudents.Select(s => s.Id)).ToList() is { Count: > 0 } unknown)
+        else if (unknownStudentIds.Count > 0)
         {
-            errors["studentIds"] = [$"No student with id {string.Join(", ", unknown)}."];
+            errors["studentIds"] = [$"No student with id {string.Join(", ", unknownStudentIds)}."];
         }
 
         if (errors.Count > 0)

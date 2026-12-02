@@ -17,7 +17,8 @@ public sealed class SessionViewLoader(ISessionReader sessionReader, IBookingChan
         }
 
         var changes = await bookingChangeRepository.ListChangesAsync([session.Id], ct);
-        var moveTargets = await sessionReader.GetMoveTargetsAsync(session.MovedToSessionId is { } targetId ? [targetId] : [], ct);
+        Guid[] moveTargetIds = session.MovedToSessionId is { } targetId ? [targetId] : [];
+        var moveTargets = await sessionReader.GetMoveTargetsAsync(moveTargetIds, ct);
         return ToView(session, changes, bookingPolicy, moveTargets);
     }
 
@@ -29,6 +30,9 @@ public sealed class SessionViewLoader(ISessionReader sessionReader, IBookingChan
         IReadOnlyDictionary<Guid, MovedToView>? moveTargets)
     {
         var changeViews = BookingChangeViews.From(changes, bookingPolicy);
+        var movedTo = session.MovedToSessionId is { } to && moveTargets?.GetValueOrDefault(to) is { } target
+            ? target with { StartsAt = DateTimeUtils.ToLocal(bookingPolicy.Zone, target.StartsAt) }
+            : null;
 
         return new SessionView(
             session.Id,
@@ -39,9 +43,7 @@ public sealed class SessionViewLoader(ISessionReader sessionReader, IBookingChan
             DateTimeUtils.ToLocal(bookingPolicy.Zone, session.EndsAt),
             DateTimeUtils.ToLocal(bookingPolicy.Zone, session.CancelledAt),
             session.MovedToSessionId,
-            session.MovedToSessionId is { } to && moveTargets?.GetValueOrDefault(to) is { } target
-                ? target with { StartsAt = DateTimeUtils.ToLocal(bookingPolicy.Zone, target.StartsAt) }
-                : null,
+            movedTo,
             session.HasLegacyViolation,
             session.Attendees
                 .OrderBy(a => a.LessonId is null).ThenBy(a => a.LessonId, StringComparer.Ordinal).ThenBy(a => a.StudentName, StringComparer.Ordinal)

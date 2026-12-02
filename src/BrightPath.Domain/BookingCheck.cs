@@ -16,15 +16,18 @@ public static class BookingCheck
         RuleSession ruleSession, IEnumerable<RuleSession> sameDayRuleSessions, DateTimeOffset now, BookingPolicy policy)
     {
         var conflicts = new List<ScheduleViolation>();
-        if (ruleSession.StartsAt < now)
+        var isInPast = ruleSession.StartsAt < now;
+        if (isInPast)
         {
+            var message =
+                $"The session starts at {DateTimeUtils.FormatLocalDateTime(policy.Zone, ruleSession.StartsAt)}, " +
+                $"before now ({DateTimeUtils.FormatLocalDateTime(policy.Zone, now)}).";
             conflicts.Add(new ScheduleViolation(
                 RuleCodes.InThePast,
                 DateTimeUtils.GetLocalDate(policy.Zone, ruleSession.StartsAt),
                 [ruleSession.Id],
                 [],
-                $"The session starts at {DateTimeUtils.FormatLocalDateTime(policy.Zone, ruleSession.StartsAt)}, " +
-                $"before now ({DateTimeUtils.FormatLocalDateTime(policy.Zone, now)})."));
+                message));
         }
 
         // The day as it would be with the booking: an older copy of the rule session is replaced, not counted twice.

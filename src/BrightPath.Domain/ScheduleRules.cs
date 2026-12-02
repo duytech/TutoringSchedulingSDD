@@ -154,12 +154,13 @@ public static class ScheduleRules
                 DateTimeUtils.GetLocalTime(policy.Zone, s.StartsAt) < opens
                 || DateTimeUtils.GetLocalTime(policy.Zone, s.EndsAt) > closes
                 || DateTimeUtils.GetLocalDate(policy.Zone, s.EndsAt) != DateTimeUtils.GetLocalDate(policy.Zone, s.StartsAt))
-            .Select(s => CreateViolation(
-                RuleCodes.OutsideHours,
-                [s],
-                $"{GetStudentNames(s.Attendees)} in {GetRoomAndTutorId(s.RoomId, s.TutorId)} runs {GetLocalStartTime(s, policy)}–{DateTimeUtils.FormatTime(DateTimeUtils.GetLocalTime(policy.Zone, s.EndsAt))}, " +
-                $"outside opening hours {DateTimeUtils.FormatTime(opens)}–{DateTimeUtils.FormatTime(closes)}.",
-                policy));
+            .Select(s =>
+            {
+                var message =
+                    $"{GetStudentNames(s.Attendees)} in {GetRoomAndTutorId(s.RoomId, s.TutorId)} runs {GetLocalStartTime(s, policy)}–{DateTimeUtils.FormatTime(DateTimeUtils.GetLocalTime(policy.Zone, s.EndsAt))}, " +
+                    $"outside opening hours {DateTimeUtils.FormatTime(opens)}–{DateTimeUtils.FormatTime(closes)}.";
+                return CreateViolation(RuleCodes.OutsideHours, [s], message, policy);
+            });
     }
 
     private static IEnumerable<ScheduleViolation> CheckAttendeeLimit(List<RuleSession> sessions, BookingPolicy policy)

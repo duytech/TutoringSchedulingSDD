@@ -57,8 +57,11 @@ public static class ApiCalls
     public static async Task<IReadOnlyList<TutorView>> GetTutors(HttpClient client) =>
         (await client.GetFromJsonAsync<List<TutorView>>("/api/tutors", Json))!;
 
-    public static Task<HttpResponseMessage> GetTutorDay(HttpClient client, string tutorId, string? date = null) =>
-        client.GetAsync(date is null ? $"/api/tutors/{tutorId}/day" : $"/api/tutors/{tutorId}/day?date={date}");
+    public static Task<HttpResponseMessage> GetTutorDay(HttpClient client, string tutorId, string? date = null)
+    {
+        var url = date is null ? $"/api/tutors/{tutorId}/day" : $"/api/tutors/{tutorId}/day?date={date}";
+        return client.GetAsync(url);
+    }
 
     public static async Task<TutorDaySheetView> GetTutorDaySheet(HttpClient client, string tutorId, string? date = null)
     {
