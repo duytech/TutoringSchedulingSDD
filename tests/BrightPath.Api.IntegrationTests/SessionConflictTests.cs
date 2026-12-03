@@ -29,8 +29,10 @@ public sealed class SessionConflictTests(BrightPathApiFactory brightPathApiFacto
     [Fact]
     public async Task A_room_cannot_hold_two_sessions_at_once()
     {
-        var first = await ApiCalls.Book(_client, "T1", "R1", "2026-03-12 09:00", 60, await brightPathApiFactory.GetStudentId("Le Minh Chau"));
-        var second = await ApiCalls.Book(_client, "T2", "R1", "2026-03-12 09:30", 60, await brightPathApiFactory.GetStudentId("Tran Bao Long"));
+        var leMinhChauId = await brightPathApiFactory.GetStudentId("Le Minh Chau");
+        var tranBaoLongId = await brightPathApiFactory.GetStudentId("Tran Bao Long");
+        var first = await ApiCalls.Book(_client, "T1", "R1", "2026-03-12 09:00", 60, leMinhChauId);
+        var second = await ApiCalls.Book(_client, "T2", "R1", "2026-03-12 09:30", 60, tranBaoLongId);
 
         Assert.Equal(HttpStatusCode.Created, first.StatusCode);
         await AssertOnlyConflict(second, RuleCodes.RoomOverlap);
@@ -39,8 +41,10 @@ public sealed class SessionConflictTests(BrightPathApiFactory brightPathApiFacto
     [Fact]
     public async Task A_tutor_cannot_be_in_two_rooms_at_once()
     {
-        var first = await ApiCalls.Book(_client, "T1", "R1", "2026-03-13 09:00", 60, await brightPathApiFactory.GetStudentId("Le Minh Chau"));
-        var second = await ApiCalls.Book(_client, "T1", "R2", "2026-03-13 09:00", 60, await brightPathApiFactory.GetStudentId("Tran Bao Long"));
+        var leMinhChauId = await brightPathApiFactory.GetStudentId("Le Minh Chau");
+        var tranBaoLongId = await brightPathApiFactory.GetStudentId("Tran Bao Long");
+        var first = await ApiCalls.Book(_client, "T1", "R1", "2026-03-13 09:00", 60, leMinhChauId);
+        var second = await ApiCalls.Book(_client, "T1", "R2", "2026-03-13 09:00", 60, tranBaoLongId);
 
         Assert.Equal(HttpStatusCode.Created, first.StatusCode);
         await AssertOnlyConflict(second, RuleCodes.TutorOverlap);
@@ -50,7 +54,8 @@ public sealed class SessionConflictTests(BrightPathApiFactory brightPathApiFacto
     public async Task A_tutor_already_over_the_daily_load_gets_no_more_sessions()
     {
         // T1 has 7 seeded sessions on 03-06. R4 and Do Van Kien are free at 14:30.
-        var response = await ApiCalls.Book(_client, "T1", "R4", "2026-03-06 14:30", 60, await brightPathApiFactory.GetStudentId("Do Van Kien"));
+        var doVanKienId = await brightPathApiFactory.GetStudentId("Do Van Kien");
+        var response = await ApiCalls.Book(_client, "T1", "R4", "2026-03-06 14:30", 60, doVanKienId);
 
         var conflict = await AssertOnlyConflict(response, RuleCodes.TutorLoad);
         Assert.Equal(8, conflict.SessionIds.Count);
@@ -59,7 +64,8 @@ public sealed class SessionConflictTests(BrightPathApiFactory brightPathApiFacto
     [Fact]
     public async Task Nothing_is_booked_on_a_Monday()
     {
-        var response = await ApiCalls.Book(_client, "T2", "R2", "2026-03-16 10:00", 60, await brightPathApiFactory.GetStudentId("Le Minh Chau"));
+        var leMinhChauId = await brightPathApiFactory.GetStudentId("Le Minh Chau");
+        var response = await ApiCalls.Book(_client, "T2", "R2", "2026-03-16 10:00", 60, leMinhChauId);
 
         await AssertOnlyConflict(response, RuleCodes.ClosedDay);
     }
@@ -93,7 +99,8 @@ public sealed class SessionConflictTests(BrightPathApiFactory brightPathApiFacto
     private static async Task<Conflict> AssertOnlyConflict(HttpResponseMessage response, string rule)
     {
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
-        var conflict = Assert.Single(await ApiCalls.ReadConflicts(response));
+        var conflicts = await ApiCalls.ReadConflicts(response);
+        var conflict = Assert.Single(conflicts);
         Assert.Equal(rule, conflict.Rule);
         return conflict;
     }

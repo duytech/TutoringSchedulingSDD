@@ -26,7 +26,8 @@ public sealed class BookingRaceTests(BrightPathApiFactory brightPathApiFactory)
         await other.SaveChangesAsync();
 
         // T2, not T1: a different tutor-day lock, so the API reads the day, sees nothing committed, and passes.
-        var ours = ApiCalls.Book(_client, "T2", "R6", "2026-03-19 10:00", 60, await brightPathApiFactory.GetStudentId("Tran Bao Long"));
+        var tranBaoLongId = await brightPathApiFactory.GetStudentId("Tran Bao Long");
+        var ours = ApiCalls.Book(_client, "T2", "R6", "2026-03-19 10:00", 60, tranBaoLongId);
         await ApiCalls.WaitUntilBlocked(
             brightPathApiFactory.ConnectionString,
             (type, _) => type == "Lock",
@@ -36,7 +37,8 @@ public sealed class BookingRaceTests(BrightPathApiFactory brightPathApiFactory)
 
         var response = await ours;
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
-        var conflict = Assert.Single(await ApiCalls.ReadConflicts(response));
+        var conflicts = await ApiCalls.ReadConflicts(response);
+        var conflict = Assert.Single(conflicts);
         Assert.Equal(RuleCodes.RoomOverlap, conflict.Rule);
         Assert.Equal("R6 was booked by someone else at the same moment.", conflict.Message);
         Assert.Single(conflict.SessionIds);
@@ -75,7 +77,8 @@ public sealed class BookingRaceTests(BrightPathApiFactory brightPathApiFactory)
 
         var response = await ours;
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
-        var conflict = Assert.Single(await ApiCalls.ReadConflicts(response));
+        var conflicts = await ApiCalls.ReadConflicts(response);
+        var conflict = Assert.Single(conflicts);
         Assert.Equal(RuleCodes.TutorLoad, conflict.Rule);
     }
 

@@ -78,7 +78,8 @@ describe('SessionDetails', () => {
     await user.selectOptions(screen.getByLabelText('Cancelled by'), 'centre')
     await user.click(screen.getByRole('button', { name: 'Confirm cancel' }))
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('This session no longer exists.')
+    const alert = await screen.findByRole('alert')
+    expect(alert).toHaveTextContent('This session no longer exists.')
   })
 
   it('offers no change for a session that has started (L018)', () => {

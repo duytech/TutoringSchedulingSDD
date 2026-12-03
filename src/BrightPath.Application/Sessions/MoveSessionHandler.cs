@@ -32,8 +32,10 @@ public sealed class MoveSessionHandler(
             errors["startsAt"] = [SessionInput.StartsAtError];
         }
 
-        var isRoomUnknown = request.RoomId is { } roomId && !await roomRepository.ExistsAsync(roomId, ct);
-        if (isRoomUnknown)
+        var isRoomKnown = request.RoomId is { } roomId
+            ? await roomRepository.ExistsAsync(roomId, ct)
+            : true;
+        if (!isRoomKnown)
         {
             errors["roomId"] = [$"No room '{request.RoomId}'."];
         }
@@ -170,6 +172,7 @@ public sealed class MoveSessionHandler(
             return new ConflictError([RaceConflict.Create(ex.Slot, candidate, date)]);
         }
 
-        return (await sessionViewLoader.LoadAsync(newId, ct))!;
+        var sessionView = await sessionViewLoader.LoadAsync(newId, ct);
+        return sessionView!;
     }
 }

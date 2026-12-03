@@ -20,7 +20,9 @@ test('a late family cancel of L020 is chargeable, after the cut-off, and cancels
   await expect(lessonCard(page, 'L020')).toHaveClass(/card--cancelled/)
   await expect(lessonCard(page, 'L020')).toContainText('changed after tutor was told')
 
-  const day = (await (await page.request.get('/api/sessions?date=2026-03-06')).json()) as DayAnswer
+  const dayResponse = await page.request.get('/api/sessions?date=2026-03-06')
+  const dayBody: unknown = await dayResponse.json()
+  const day = dayBody as DayAnswer
   const attendee = day.sessions.flatMap((session) => session.attendees).find((one) => one.lessonId === 'L020')
   expect(attendee).toMatchObject({ status: 'cancelled', chargeable: true })
 })

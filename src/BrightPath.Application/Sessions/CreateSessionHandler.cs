@@ -34,8 +34,9 @@ public sealed class CreateSessionHandler(
             errors["tutorId"] = [$"No tutor '{request.TutorId}'."];
         }
 
-        var hasRoom = !string.IsNullOrWhiteSpace(request.RoomId)
-            && await roomRepository.ExistsAsync(request.RoomId, ct);
+        var hasRoom = string.IsNullOrWhiteSpace(request.RoomId)
+            ? false
+            : await roomRepository.ExistsAsync(request.RoomId, ct);
         if (!hasRoom)
         {
             errors["roomId"] = [$"No room '{request.RoomId}'."];
@@ -139,6 +140,7 @@ public sealed class CreateSessionHandler(
             return new ConflictError([RaceConflict.Create(ex.Slot, candidate, date)]);
         }
 
-        return (await sessionViewLoader.LoadAsync(sessionId, ct))!;
+        var sessionView = await sessionViewLoader.LoadAsync(sessionId, ct);
+        return sessionView!;
     }
 }

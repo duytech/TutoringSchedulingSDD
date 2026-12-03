@@ -90,7 +90,8 @@ describe('CreateSessionForm', () => {
     await fillRowOne(user)
     await user.click(screen.getByRole('button', { name: 'Book' }))
 
-    const lines = within(await screen.findByRole('list', { name: 'Conflicts' })).getAllByRole('listitem')
+    const conflictList = await screen.findByRole('list', { name: 'Conflicts' })
+    const lines = within(conflictList).getAllByRole('listitem')
     expect(lines.map((line) => line.textContent)).toEqual([
       'Room overlapR4 holds two sessions at once.',
       'Tutor overlapT2 teaches two sessions at once.',
@@ -111,7 +112,8 @@ describe('CreateSessionForm', () => {
     await user.selectOptions(screen.getByLabelText('Student'), 'Vu Ha My')
     await user.click(screen.getByRole('button', { name: 'Book' }))
 
-    expect(await screen.findByText('Unknown student: 42.')).toBeInTheDocument()
+    const studentError = await screen.findByText('Unknown student: 42.')
+    expect(studentError).toBeInTheDocument()
     expect(screen.getByLabelText('Student').parentElement).toHaveTextContent('Unknown student: 42.')
   })
 
@@ -141,7 +143,8 @@ describe('CreateSessionForm', () => {
     await user.selectOptions(screen.getByLabelText('Student'), 'Vu Ha My')
     await user.click(screen.getByRole('button', { name: 'Book' }))
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Cannot reach the API.')
+    const alert = await screen.findByRole('alert')
+    expect(alert).toHaveTextContent('Cannot reach the API.')
     expect(screen.getByLabelText('Student')).toHaveValue('student-6')
   })
 

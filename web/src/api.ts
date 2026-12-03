@@ -219,13 +219,15 @@ async function postJson(url: string, body: unknown): Promise<WriteResult> {
     body: JSON.stringify(body),
   })
   if (response.ok) {
-    return { kind: 'ok', session: (await response.json()) as Session }
+    const body: unknown = await response.json()
+    return { kind: 'ok', session: body as Session }
   }
   if (response.status === 404) {
     return { kind: 'not-found' }
   }
   if (response.status === 400 || response.status === 409) {
-    const problem = (await response.json()) as {
+    const body: unknown = await response.json()
+    const problem = body as {
       errors?: Record<string, string[]>
       conflicts?: ScheduleViolation[]
     }
@@ -247,7 +249,8 @@ async function getJson<TResult>(url: string): Promise<TResult> {
   if (!response.ok) {
     throw new ApiError(`The API answered ${response.status}.`, response.status)
   }
-  return (await response.json()) as TResult
+  const body: unknown = await response.json()
+  return body as TResult
 }
 
 /** `fetch`, with a network error or a gateway error as "Cannot reach the API." */

@@ -41,21 +41,36 @@ public static class ApiCalls
             $"/api/sessions/{sessionId}/move",
             new { startsAt = $"{localStart.Replace(' ', 'T')}:00+07:00", roomId, movedBy });
 
-    public static async Task<SessionView> ReadSession(HttpResponseMessage response) =>
-        (await response.Content.ReadFromJsonAsync<SessionView>(Json))!;
+    public static async Task<SessionView> ReadSession(HttpResponseMessage response)
+    {
+        var session = await response.Content.ReadFromJsonAsync<SessionView>(Json);
+        return session!;
+    }
 
-    public static async Task<DaySessionsView> GetDaySessions(HttpClient client, string? date = null) =>
-        (await client.GetFromJsonAsync<DaySessionsView>(
-            date is null ? "/api/sessions" : $"/api/sessions?date={date}", Json))!;
+    public static async Task<DaySessionsView> GetDaySessions(HttpClient client, string? date = null)
+    {
+        var url = date is null ? "/api/sessions" : $"/api/sessions?date={date}";
+        var daySessions = await client.GetFromJsonAsync<DaySessionsView>(url, Json);
+        return daySessions!;
+    }
 
-    public static async Task<IReadOnlyList<RoomView>> GetRooms(HttpClient client) =>
-        (await client.GetFromJsonAsync<List<RoomView>>("/api/rooms", Json))!;
+    public static async Task<IReadOnlyList<RoomView>> GetRooms(HttpClient client)
+    {
+        var rooms = await client.GetFromJsonAsync<List<RoomView>>("/api/rooms", Json);
+        return rooms!;
+    }
 
-    public static async Task<IReadOnlyList<StudentView>> GetStudents(HttpClient client) =>
-        (await client.GetFromJsonAsync<List<StudentView>>("/api/students", Json))!;
+    public static async Task<IReadOnlyList<StudentView>> GetStudents(HttpClient client)
+    {
+        var students = await client.GetFromJsonAsync<List<StudentView>>("/api/students", Json);
+        return students!;
+    }
 
-    public static async Task<IReadOnlyList<TutorView>> GetTutors(HttpClient client) =>
-        (await client.GetFromJsonAsync<List<TutorView>>("/api/tutors", Json))!;
+    public static async Task<IReadOnlyList<TutorView>> GetTutors(HttpClient client)
+    {
+        var tutors = await client.GetFromJsonAsync<List<TutorView>>("/api/tutors", Json);
+        return tutors!;
+    }
 
     public static Task<HttpResponseMessage> GetTutorDay(HttpClient client, string tutorId, string? date = null)
     {
@@ -67,12 +82,14 @@ public static class ApiCalls
     {
         var response = await GetTutorDay(client, tutorId, date);
         response.EnsureSuccessStatusCode();
-        return (await response.Content.ReadFromJsonAsync<TutorDaySheetView>(Json))!;
+        var sheet = await response.Content.ReadFromJsonAsync<TutorDaySheetView>(Json);
+        return sheet!;
     }
 
     public static async Task<IReadOnlyList<Conflict>> ReadConflicts(HttpResponseMessage response)
     {
-        using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        var json = await response.Content.ReadAsStringAsync();
+        using var body = JsonDocument.Parse(json);
         return body.RootElement.GetProperty("conflicts").Deserialize<List<Conflict>>(Json)!;
     }
 

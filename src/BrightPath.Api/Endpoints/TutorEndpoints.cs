@@ -30,10 +30,16 @@ public static class TutorEndpoints
         return app;
     }
 
-    private static async Task<IResult> GetTutors(GetTutorsHandler handler, CancellationToken ct) =>
-        TypedResults.Ok(await handler.HandleAsync(ct));
+    private static async Task<IResult> GetTutors(GetTutorsHandler handler, CancellationToken ct)
+    {
+        var tutors = await handler.HandleAsync(ct);
+        return TypedResults.Ok(tutors);
+    }
 
     private static async Task<IResult> GetTutorDay(
-        string tutorId, DateOnly? date, GetTutorDayHandler handler, CancellationToken ct) =>
-        (await handler.HandleAsync(tutorId, date, ct)).ToHttp(sheet => TypedResults.Ok(sheet));
+        string tutorId, DateOnly? date, GetTutorDayHandler handler, CancellationToken ct)
+    {
+        var sheetResult = await handler.HandleAsync(tutorId, date, ct);
+        return sheetResult.ToHttp(sheet => TypedResults.Ok(sheet));
+    }
 }

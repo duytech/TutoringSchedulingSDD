@@ -65,23 +65,36 @@ public static class SessionEndpoints
         return app;
     }
 
-    private static async Task<IResult> GetDaySessions(DateOnly? date, GetDaySessionsHandler handler, CancellationToken ct) =>
-        TypedResults.Ok(await handler.HandleAsync(date, ct));
+    private static async Task<IResult> GetDaySessions(DateOnly? date, GetDaySessionsHandler handler, CancellationToken ct)
+    {
+        var daySessions = await handler.HandleAsync(date, ct);
+        return TypedResults.Ok(daySessions);
+    }
 
     private static async Task<IResult> CreateSession(
-        CreateSessionRequest request, CreateSessionHandler handler, CancellationToken ct) =>
-        (await handler.HandleAsync(request, ct))
-            .ToHttp(view => TypedResults.Created($"/api/sessions/{view.Id}", view));
+        CreateSessionRequest request, CreateSessionHandler handler, CancellationToken ct)
+    {
+        var sessionResult = await handler.HandleAsync(request, ct);
+        return sessionResult.ToHttp(view => TypedResults.Created($"/api/sessions/{view.Id}", view));
+    }
 
-    private static async Task<IResult> GetSession(Guid sessionId, GetSessionHandler handler, CancellationToken ct) =>
-        (await handler.HandleAsync(sessionId, ct)).ToHttp(view => TypedResults.Ok(view));
+    private static async Task<IResult> GetSession(Guid sessionId, GetSessionHandler handler, CancellationToken ct)
+    {
+        var sessionResult = await handler.HandleAsync(sessionId, ct);
+        return sessionResult.ToHttp(view => TypedResults.Ok(view));
+    }
 
     private static async Task<IResult> Cancel(
-        Guid sessionId, Guid attendeeId, CancelAttendeeRequest request, CancelAttendeeHandler handler, CancellationToken ct) =>
-        (await handler.HandleAsync(sessionId, attendeeId, request, ct)).ToHttp(view => TypedResults.Ok(view));
+        Guid sessionId, Guid attendeeId, CancelAttendeeRequest request, CancelAttendeeHandler handler, CancellationToken ct)
+    {
+        var sessionResult = await handler.HandleAsync(sessionId, attendeeId, request, ct);
+        return sessionResult.ToHttp(view => TypedResults.Ok(view));
+    }
 
     private static async Task<IResult> Move(
-        Guid sessionId, MoveSessionRequest request, MoveSessionHandler handler, CancellationToken ct) =>
-        (await handler.HandleAsync(sessionId, request, ct))
-            .ToHttp(view => TypedResults.Created($"/api/sessions/{view.Id}", view));
+        Guid sessionId, MoveSessionRequest request, MoveSessionHandler handler, CancellationToken ct)
+    {
+        var sessionResult = await handler.HandleAsync(sessionId, request, ct);
+        return sessionResult.ToHttp(view => TypedResults.Created($"/api/sessions/{view.Id}", view));
+    }
 }

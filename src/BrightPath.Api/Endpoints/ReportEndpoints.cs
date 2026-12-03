@@ -22,6 +22,9 @@ public static class ReportEndpoints
     }
 
     private static async Task<IResult> GetViolations(
-        DateOnly? from, DateOnly? to, GetViolationsHandler handler, CancellationToken ct) =>
-        (await handler.HandleAsync(from, to, ct)).ToHttp(report => TypedResults.Ok(report));
+        DateOnly? from, DateOnly? to, GetViolationsHandler handler, CancellationToken ct)
+    {
+        var reportResult = await handler.HandleAsync(from, to, ct);
+        return reportResult.ToHttp(report => TypedResults.Ok(report));
+    }
 }
