@@ -20,23 +20,25 @@ describe('layoutDay', () => {
   })
 
   it('puts a 09:00 start on the first row and a 10:30 start six rows down', () => {
-    const layout = layoutDay([session('a', 'R1', '09:00', '10:00'), session('b', 'R1', '10:30', '12:00')], rooms)
+    const first = session('a', 'R1', '09:00', '10:00')
+    const second = session('b', 'R1', '10:30', '12:00')
+    const layout = layoutDay([first, second], rooms)
 
     expect(layout.get('a')).toMatchObject({ rowStart: 0, rowSpan: 4 })
     expect(layout.get('b')).toMatchObject({ rowStart: 6, rowSpan: 6 })
   })
 
   it('takes the column from the room order', () => {
-    const layout = layoutDay([session('a', 'R3', '09:00', '10:00')], rooms)
+    const r3Session = session('a', 'R3', '09:00', '10:00')
+    const layout = layoutDay([r3Session], rooms)
 
     expect(layout.get('a')?.column).toBe(2)
   })
 
   it('puts two overlapping sessions in one room side by side', () => {
-    const layout = layoutDay(
-      [session('cancelled', 'R3', '09:00', '10:30'), session('rebooked', 'R3', '09:00', '10:00')],
-      rooms,
-    )
+    const cancelled = session('cancelled', 'R3', '09:00', '10:30')
+    const rebooked = session('rebooked', 'R3', '09:00', '10:00')
+    const layout = layoutDay([cancelled, rebooked], rooms)
 
     expect(layout.get('cancelled')).toMatchObject({ lanes: 2 })
     expect(layout.get('rebooked')).toMatchObject({ lanes: 2 })
@@ -44,16 +46,18 @@ describe('layoutDay', () => {
   })
 
   it('goes back to one lane after the overlap ends', () => {
-    const layout = layoutDay(
-      [session('a', 'R3', '09:00', '10:30'), session('b', 'R3', '09:00', '10:00'), session('c', 'R3', '10:30', '11:30')],
-      rooms,
-    )
+    const first = session('a', 'R3', '09:00', '10:30')
+    const second = session('b', 'R3', '09:00', '10:00')
+    const afterOverlap = session('c', 'R3', '10:30', '11:30')
+    const layout = layoutDay([first, second, afterOverlap], rooms)
 
     expect(layout.get('c')).toMatchObject({ lane: 0, lanes: 1 })
   })
 
   it('does not share lanes across rooms', () => {
-    const layout = layoutDay([session('a', 'R1', '09:00', '10:00'), session('b', 'R2', '09:00', '10:00')], rooms)
+    const r1Session = session('a', 'R1', '09:00', '10:00')
+    const r2Session = session('b', 'R2', '09:00', '10:00')
+    const layout = layoutDay([r1Session, r2Session], rooms)
 
     expect(layout.get('a')).toMatchObject({ column: 0, lane: 0, lanes: 1 })
     expect(layout.get('b')).toMatchObject({ column: 1, lane: 0, lanes: 1 })

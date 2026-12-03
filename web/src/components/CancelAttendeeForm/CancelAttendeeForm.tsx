@@ -25,6 +25,8 @@ export function CancelAttendeeForm({ session, attendee, onCancelled, onKeep }: P
   const cancel = (chosen: ChangedBy) =>
     runWrite(() => cancelAttendee(session.id, attendee.id, { cancelledBy: chosen, note: note || null }))
 
+  const cancelledByError = fieldError(problem, 'cancelledBy')
+  const noteError = fieldError(problem, 'note')
   return (
     <form
       className="form cancel"
@@ -40,9 +42,9 @@ export function CancelAttendeeForm({ session, attendee, onCancelled, onKeep }: P
         label="Cancelled by"
         value={cancelledBy}
         onChange={setCancelledBy}
-        error={fieldError(problem, 'cancelledBy')}
+        error={cancelledByError}
       />
-      <Field label="Note" error={fieldError(problem, 'note')}>
+      <Field label="Note" error={noteError}>
         {(id) => <input id={id} value={note} maxLength={500} onChange={(event) => setNote(event.target.value)} />}
       </Field>
       <WriteProblemMessage problem={problem} fields={FIELDS} />

@@ -6,5 +6,6 @@ export function LegacyRedirect() {
   const [params] = useSearchParams()
   const tutor = params.get('tutor')
   const path = tutor ? `/tutors/${encodeURIComponent(tutor)}` : '/rooms'
-  return <Navigate to={onDate(path, params.get('date'))} replace />
+  const target = onDate(path, params.get('date'))
+  return <Navigate to={target} replace />
 }

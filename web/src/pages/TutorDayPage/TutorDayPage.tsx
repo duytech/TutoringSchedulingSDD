@@ -46,6 +46,8 @@ export function TutorDayPage() {
   const loading = loadedFor?.tutor !== tutor || loadedFor.date !== date
   // A sheet left over from before the tutor changed would show the wrong tutor, so only a match counts.
   const sheet = loadedSheet?.tutorId === tutor ? loadedSheet : null
+  const sheetRoomsLink = onDate('/rooms', sheet?.date ?? null)
+  const roomsLink = onDate('/rooms', date)
   const title = sheet ? `${sheet.tutorName} (${sheet.tutorId}) · ${longDate(sheet.date)}` : 'Today'
 
   return (
@@ -59,14 +61,14 @@ export function TutorDayPage() {
       >
         {sheet && (
           <>
-            {cutoffLine(sheet)} · <Link to={onDate('/rooms', sheet.date)}>← All rooms</Link>
+            {cutoffLine(sheet)} · <Link to={sheetRoomsLink}>← All rooms</Link>
           </>
         )}
       </PageHeader>
 
       {error?.status === 404 ? (
         <p className="message message--error" role="alert">
-          No tutor {tutor}. <Link to={onDate('/rooms', date)}>← All rooms</Link>
+          No tutor {tutor}. <Link to={roomsLink}>← All rooms</Link>
         </p>
       ) : (
         error && <ApiErrorMessage error={error} />
