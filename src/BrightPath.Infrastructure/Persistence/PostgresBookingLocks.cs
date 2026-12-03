@@ -9,6 +9,7 @@ internal sealed class PostgresBookingLocks(BrightPathDbContext dbContext) : IBoo
     public async Task LockTutorDayAsync(string tutorId, DateOnly date, CancellationToken ct)
     {
         var lockKey = BookingLocks.BuildTutorDayLockKey(tutorId, date);
-        await dbContext.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock(hashtextextended({lockKey}, 0))", ct);
+        FormattableString advisoryLockSql = $"SELECT pg_advisory_xact_lock(hashtextextended({lockKey}, 0))";
+        await dbContext.Database.ExecuteSqlAsync(advisoryLockSql, ct);
     }
 }

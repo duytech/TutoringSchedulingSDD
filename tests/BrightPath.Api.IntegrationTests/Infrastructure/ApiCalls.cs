@@ -120,12 +120,12 @@ public static class ApiCalls
 
     private static async Task<bool> IsAnyBlocked(NpgsqlConnection connection, Func<string, string, bool> waitEvent)
     {
-        await using var query = new NpgsqlCommand(
+        const string blockedWaitEventsSql =
             """
             SELECT wait_event_type, wait_event FROM pg_stat_activity
             WHERE datname = current_database() AND pid <> pg_backend_pid() AND wait_event_type IS NOT NULL
-            """,
-            connection);
+            """;
+        await using var query = new NpgsqlCommand(blockedWaitEventsSql, connection);
         await using var reader = await query.ExecuteReaderAsync();
         while (await reader.ReadAsync())
         {
