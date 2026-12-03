@@ -99,6 +99,7 @@ public sealed class CancelAttendeeHandler(
         await unitOfWork.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
 
-        return (await sessionViewLoader.LoadAsync(sessionId, ct))!;
+        var sessionView = await sessionViewLoader.LoadAsync(sessionId, ct);
+        return sessionView!;
     }
 }

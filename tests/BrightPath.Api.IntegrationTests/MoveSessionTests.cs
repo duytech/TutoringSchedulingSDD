@@ -67,7 +67,8 @@ public sealed class MoveSessionTests(BrightPathApiFactory brightPathApiFactory) 
     public async Task A_move_into_a_taken_room_is_refused_and_changes_nothing()
     {
         var client = _moved.CreateClient();
-        await ApiCalls.Book(client, "T3", "R4", "2026-03-27 09:00", 60, await brightPathApiFactory.GetStudentId("Do Van Kien"));
+        var doVanKienId = await brightPathApiFactory.GetStudentId("Do Van Kien");
+        await ApiCalls.Book(client, "T3", "R4", "2026-03-27 09:00", 60, doVanKienId);
         var studentId = await brightPathApiFactory.GetStudentId("Nguyen Thi Ha");
         var bookResponse = await ApiCalls.Book(client, "T1", "R5", "2026-03-27 09:00", 60, studentId);
         var mine = await ApiCalls.ReadSession(bookResponse);

@@ -47,7 +47,8 @@ describe('DayPage', () => {
     fakeFetch(dayRoutes({ '2026-03-06': [l020] }))
     renderPage()
 
-    await userEvent.setup().click(await screen.findByRole('button', { name: '+ New session' }))
+    const newSessionButton = await screen.findByRole('button', { name: '+ New session' })
+    await userEvent.setup().click(newSessionButton)
 
     expect(screen.getByRole('complementary', { name: 'New session' })).toBeInTheDocument()
     expect(screen.getByLabelText('Date')).toHaveValue('2026-03-06')
@@ -57,7 +58,8 @@ describe('DayPage', () => {
     fakeFetch(dayRoutes({ '2026-03-06': [l020] }))
     renderPage()
 
-    await userEvent.setup().click(await screen.findByRole('button', { name: '10:30–12:00' }))
+    const sessionCard = await screen.findByRole('button', { name: '10:30–12:00' })
+    await userEvent.setup().click(sessionCard)
 
     const panel = screen.getByRole('complementary', { name: 'Session' })
     expect(within(panel).getByRole('button', { name: 'Cancel Bui An Nhien' })).toBeInTheDocument()
@@ -79,14 +81,16 @@ describe('DayPage', () => {
     renderPage()
     const user = userEvent.setup()
 
-    await user.click(await screen.findByRole('button', { name: '+ New session' }))
+    const newSessionButton = await screen.findByRole('button', { name: '+ New session' })
+    await user.click(newSessionButton)
     const date = screen.getByLabelText('Date')
     await user.clear(date)
     await user.type(date, '2026-03-07')
     await user.selectOptions(screen.getByLabelText('Student'), 'Vu Ha My')
     await user.click(screen.getByRole('button', { name: 'Book' }))
 
-    expect(await screen.findByRole('heading', { name: 'Saturday 7 March 2026' })).toBeInTheDocument()
+    const dayHeading = await screen.findByRole('heading', { name: 'Saturday 7 March 2026' })
+    expect(dayHeading).toBeInTheDocument()
     expect(screen.getByRole('status', { name: 'search' })).toHaveTextContent('?date=2026-03-07')
     const panel = screen.getByRole('complementary', { name: 'Session' })
     expect(within(panel).getByText('Vu Ha My')).toBeInTheDocument()
@@ -122,7 +126,8 @@ describe('DayPage', () => {
     renderPage()
     const user = userEvent.setup()
 
-    await user.click(await screen.findByRole('button', { name: '10:30–12:00' }))
+    const sessionCard = await screen.findByRole('button', { name: '10:30–12:00' })
+    await user.click(sessionCard)
     await user.click(screen.getByRole('button', { name: 'Cancel Bui An Nhien' }))
     await user.selectOptions(screen.getByLabelText('Cancelled by'), 'family')
     await user.click(screen.getByRole('button', { name: 'Confirm cancel' }))
@@ -140,7 +145,8 @@ describe('DayPage', () => {
     renderPage()
     const user = userEvent.setup()
 
-    await user.click(await screen.findByRole('button', { name: '10:30–12:00' }))
+    const sessionCard = await screen.findByRole('button', { name: '10:30–12:00' })
+    await user.click(sessionCard)
     await user.click(screen.getByRole('button', { name: '→' }))
 
     expect(screen.queryByRole('complementary', { name: 'Session' })).not.toBeInTheDocument()

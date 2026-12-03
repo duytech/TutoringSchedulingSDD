@@ -43,8 +43,11 @@ public sealed class TutorDayEndpointTests(BrightPathApiFactory brightPathApiFact
     {
         var client = brightPathApiFactory.CreateClient();
 
-        Assert.Equal(HttpStatusCode.NotFound, (await ApiCalls.GetTutorDay(client, "T9", "2026-03-06")).StatusCode);
-        Assert.Equal(HttpStatusCode.BadRequest, (await ApiCalls.GetTutorDay(client, "T1", "2026-13-01")).StatusCode);
+        var unknownTutorResponse = await ApiCalls.GetTutorDay(client, "T9", "2026-03-06");
+        var badDateResponse = await ApiCalls.GetTutorDay(client, "T1", "2026-13-01");
+
+        Assert.Equal(HttpStatusCode.NotFound, unknownTutorResponse.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, badDateResponse.StatusCode);
     }
 
     [Fact]

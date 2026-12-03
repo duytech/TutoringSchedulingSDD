@@ -17,6 +17,9 @@ public static class RoomEndpoints
         return app;
     }
 
-    private static async Task<IResult> GetRooms(GetRoomsHandler handler, CancellationToken ct) =>
-        TypedResults.Ok(await handler.HandleAsync(ct));
+    private static async Task<IResult> GetRooms(GetRoomsHandler handler, CancellationToken ct)
+    {
+        var rooms = await handler.HandleAsync(ct);
+        return TypedResults.Ok(rooms);
+    }
 }

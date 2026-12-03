@@ -19,6 +19,9 @@ public static class StudentEndpoints
         return app;
     }
 
-    private static async Task<IResult> GetStudents(GetStudentsHandler handler, CancellationToken ct) =>
-        TypedResults.Ok(await handler.HandleAsync(ct));
+    private static async Task<IResult> GetStudents(GetStudentsHandler handler, CancellationToken ct)
+    {
+        var students = await handler.HandleAsync(ct);
+        return TypedResults.Ok(students);
+    }
 }

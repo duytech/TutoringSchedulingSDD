@@ -56,13 +56,13 @@ public sealed class CancelAttendeeTests(BrightPathApiFactory brightPathApiFactor
         var bookResponse = await ApiCalls.Book(client, "T2", "R2", "2026-03-25 10:00", 60, vuHaMyId, tranBaoLongId);
         var pair = await ApiCalls.ReadSession(bookResponse);
 
-        var first = await ApiCalls.ReadSession(
-            await ApiCalls.Cancel(client, pair.Id, pair.Attendees[0].Id, "centre"));
+        var firstCancelResponse = await ApiCalls.Cancel(client, pair.Id, pair.Attendees[0].Id, "centre");
+        var first = await ApiCalls.ReadSession(firstCancelResponse);
         Assert.Null(first.CancelledAt);
         Assert.Single(first.Changes, c => c.Kind == ChangeKind.Cancelled);
 
-        var last = await ApiCalls.ReadSession(
-            await ApiCalls.Cancel(client, pair.Id, pair.Attendees[1].Id, "family"));
+        var lastCancelResponse = await ApiCalls.Cancel(client, pair.Id, pair.Attendees[1].Id, "family");
+        var last = await ApiCalls.ReadSession(lastCancelResponse);
         Assert.NotNull(last.CancelledAt);
         Assert.Equal(3, last.Changes.Count(c => c.Kind == ChangeKind.Cancelled));
         Assert.Single(last.Changes, c => c.Kind == ChangeKind.Cancelled && c.AttendeeId is null);
@@ -151,7 +151,8 @@ public sealed class CancelAttendeeTests(BrightPathApiFactory brightPathApiFactor
 
         var response = await ours;
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.NotNull((await ApiCalls.ReadSession(response)).CancelledAt);
+        var session = await ApiCalls.ReadSession(response);
+        Assert.NotNull(session.CancelledAt);
     }
 
     private static async Task<(Guid Session, Guid Attendee)> Lesson(HttpClient client, string lessonId)

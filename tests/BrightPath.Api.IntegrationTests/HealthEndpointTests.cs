@@ -15,7 +15,8 @@ public sealed class HealthEndpointTests(BrightPathApiFactory brightPathApiFactor
 
         var response = await client.GetAsync("/health");
 
-        Assert.Equal("Healthy", await response.Content.ReadAsStringAsync());
+        var status = await response.Content.ReadAsStringAsync();
+        Assert.Equal("Healthy", status);
     }
 
     [Fact]

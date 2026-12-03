@@ -7,8 +7,11 @@ namespace BrightPath.Infrastructure.Persistence;
 
 internal sealed class EfUnitOfWork(BrightPathDbContext dbContext) : IUnitOfWork
 {
-    public async Task<ITransaction> BeginTransactionAsync(CancellationToken ct) =>
-        new EfTransaction(await dbContext.Database.BeginTransactionAsync(ct));
+    public async Task<ITransaction> BeginTransactionAsync(CancellationToken ct)
+    {
+        var transaction = await dbContext.Database.BeginTransactionAsync(ct);
+        return new EfTransaction(transaction);
+    }
 
     public async Task SaveChangesAsync(CancellationToken ct)
     {
