@@ -160,7 +160,10 @@ export function DayPage() {
                 now={data.day.now}
                 rooms={data.rooms}
                 outcome={panel?.kind === 'session' ? panel.outcome : null}
-                onCancelled={(session, attendeeId) => showWritten(session, cancelOutcomeLine(session, attendeeId))}
+                onCancelled={(session, attendeeId) => {
+                  const outcomeLine = cancelOutcomeLine(session, attendeeId)
+                  showWritten(session, outcomeLine)
+                }}
                 onMoved={(session) => showWritten(session, null)}
               />
             </BookingPanel>

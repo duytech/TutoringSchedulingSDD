@@ -137,7 +137,8 @@ public sealed class CreateSessionHandler(
         catch (SlotTakenException ex)
         {
             // Disposing the transaction rolls it back.
-            return new ConflictError([RaceConflict.Create(ex.Slot, candidate, date)]);
+            var raceConflict = RaceConflict.Create(ex.Slot, candidate, date);
+            return new ConflictError([raceConflict]);
         }
 
         var sessionView = await sessionViewLoader.LoadAsync(sessionId, ct);

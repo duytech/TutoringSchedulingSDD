@@ -42,7 +42,8 @@ describe('SessionCard', () => {
     const card = renderCard({ onSelect })
     const user = userEvent.setup()
 
-    await user.click(screen.getByRole('button', { name: '10:30–12:00' }))
+    const cardButton = screen.getByRole('button', { name: '10:30–12:00' })
+    await user.click(cardButton)
     await user.click(card)
 
     expect(onSelect).toHaveBeenCalledTimes(2)
@@ -65,7 +66,8 @@ describe('SessionCard', () => {
     const onGoToDate = vi.fn()
     renderCard({ onSelect, onGoToDate })
 
-    await userEvent.setup().click(screen.getByRole('button', { name: /moved →/ }))
+    const movedToButton = screen.getByRole('button', { name: /moved →/ })
+    await userEvent.setup().click(movedToButton)
 
     expect(onGoToDate).toHaveBeenCalledWith('2026-03-07')
     expect(onSelect).not.toHaveBeenCalled()

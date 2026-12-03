@@ -9,7 +9,8 @@ describe('BookingPanel', () => {
     const onClose = vi.fn()
     render(<BookingPanel title="Session" onClose={onClose}>body</BookingPanel>)
 
-    await userEvent.setup().click(screen.getByRole('button', { name: 'Close' }))
+    const closeButton = screen.getByRole('button', { name: 'Close' })
+    await userEvent.setup().click(closeButton)
 
     expect(onClose).toHaveBeenCalledOnce()
   })

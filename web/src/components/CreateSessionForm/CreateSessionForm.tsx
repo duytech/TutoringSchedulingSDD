@@ -47,6 +47,11 @@ export function CreateSessionForm({ date, now, rooms, tutors, students, onBooked
     </option>
   ))
 
+  const startsAtError = fieldError(problem, 'startsAt')
+  const durationMinError = fieldError(problem, 'durationMin')
+  const roomIdError = fieldError(problem, 'roomId')
+  const tutorIdError = fieldError(problem, 'tutorId')
+  const studentIdsError = fieldError(problem, 'studentIds')
   return (
     <form
       className="form"
@@ -60,7 +65,7 @@ export function CreateSessionForm({ date, now, rooms, tutors, students, onBooked
         <Field label="Date">
           {(id) => <input id={id} type="date" required value={day} onChange={(event) => setDay(event.target.value)} />}
         </Field>
-        <Field label="Start" error={fieldError(problem, 'startsAt')}>
+        <Field label="Start" error={startsAtError}>
           {(id) => (
             <select id={id} value={time} onChange={(event) => setTime(event.target.value)}>
               {timeOptions().map((option) => (
@@ -69,7 +74,7 @@ export function CreateSessionForm({ date, now, rooms, tutors, students, onBooked
             </select>
           )}
         </Field>
-        <Field label="Length" error={fieldError(problem, 'durationMin')}>
+        <Field label="Length" error={durationMinError}>
           {(id) => (
             <select id={id} value={durationMin} onChange={(event) => setDurationMin(Number(event.target.value))}>
               {DURATIONS.map((minutes) => (
@@ -83,7 +88,7 @@ export function CreateSessionForm({ date, now, rooms, tutors, students, onBooked
       </div>
 
       <div className="form__row">
-        <Field label="Room" error={fieldError(problem, 'roomId')}>
+        <Field label="Room" error={roomIdError}>
           {(id) => (
             <select id={id} value={roomId} onChange={(event) => setRoomId(event.target.value)}>
               {rooms.map((room) => (
@@ -92,7 +97,7 @@ export function CreateSessionForm({ date, now, rooms, tutors, students, onBooked
             </select>
           )}
         </Field>
-        <Field label="Tutor" error={fieldError(problem, 'tutorId')}>
+        <Field label="Tutor" error={tutorIdError}>
           {(id) => (
             <select id={id} value={tutorId} onChange={(event) => setTutorId(event.target.value)}>
               {tutors.map((tutor) => (
@@ -105,7 +110,7 @@ export function CreateSessionForm({ date, now, rooms, tutors, students, onBooked
         </Field>
       </div>
 
-      <Field label="Student" error={fieldError(problem, 'studentIds')}>
+      <Field label="Student" error={studentIdsError}>
         {(id) => (
           <select id={id} required value={studentId} onChange={(event) => setStudentId(event.target.value)}>
             <option value="">Choose a student</option>

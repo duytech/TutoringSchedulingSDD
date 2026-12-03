@@ -140,15 +140,19 @@ public sealed class BookingPolicyTests
 
 internal static class TestPolicy
 {
-    public static BookingPolicy Create() => new(new BookingPolicyOptions
+    public static BookingPolicy Create()
     {
-        TimeZone = "Asia/Ho_Chi_Minh",
-        CutoffLocalTime = new TimeOnly(16, 0),
-        LateCancellationWindow = TimeSpan.FromHours(4),
-        MaxSessionsPerTutorPerDay = 6,
-        MaxAttendeesPerSession = 2,
-        ClosedDays = [DayOfWeek.Monday],
-        OpensAt = new TimeOnly(9, 0),
-        ClosesAt = new TimeOnly(21, 30),
-    });
+        var bookingPolicyOptions = new BookingPolicyOptions
+        {
+            TimeZone = "Asia/Ho_Chi_Minh",
+            CutoffLocalTime = new TimeOnly(16, 0),
+            LateCancellationWindow = TimeSpan.FromHours(4),
+            MaxSessionsPerTutorPerDay = 6,
+            MaxAttendeesPerSession = 2,
+            ClosedDays = [DayOfWeek.Monday],
+            OpensAt = new TimeOnly(9, 0),
+            ClosesAt = new TimeOnly(21, 30),
+        };
+        return new BookingPolicy(bookingPolicyOptions);
+    }
 }

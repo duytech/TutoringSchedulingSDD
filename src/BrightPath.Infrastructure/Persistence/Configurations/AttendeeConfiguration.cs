@@ -10,7 +10,8 @@ internal sealed class AttendeeConfiguration : IEntityTypeConfiguration<Attendee>
     {
         builder.ToTable(t =>
         {
-            t.HasCheckConstraint("ck_attendees_status", SqlList.BuildInClause("status", AttendeeStatus.All));
+            var statusInClause = SqlList.BuildInClause("status", AttendeeStatus.All);
+            t.HasCheckConstraint("ck_attendees_status", statusInClause);
             t.HasCheckConstraint(
                 "ck_attendees_cancelled_by",
                 $"cancelled_by IS NULL OR {SqlList.BuildInClause("cancelled_by", CancelledBy.All)}");

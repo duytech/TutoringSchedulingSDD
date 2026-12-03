@@ -19,6 +19,8 @@ interface Props {
 /** The title, the line under it, and ← / Today / → to move between days. */
 export function PageHeader({ title, date, now, loading, onGoToDate, children, actions }: Props) {
   const isToday = date !== null && now !== null && localDate(now) === date
+  const previousDate = date && addDays(date, -1)
+  const nextDate = date && addDays(date, 1)
   return (
     <header className="top">
       <div>
@@ -31,13 +33,13 @@ export function PageHeader({ title, date, now, loading, onGoToDate, children, ac
       </div>
       {actions && <div className="top__actions">{actions}</div>}
       <nav className="top__nav" aria-label="Day">
-        <button type="button" onClick={() => date && onGoToDate(addDays(date, -1))} disabled={!date}>
+        <button type="button" onClick={() => previousDate && onGoToDate(previousDate)} disabled={!date}>
           ←
         </button>
         <button type="button" onClick={() => onGoToDate(null)}>
           Today
         </button>
-        <button type="button" onClick={() => date && onGoToDate(addDays(date, 1))} disabled={!date}>
+        <button type="button" onClick={() => nextDate && onGoToDate(nextDate)} disabled={!date}>
           →
         </button>
       </nav>

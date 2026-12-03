@@ -27,7 +27,8 @@ public static class MoveCheck
             var message =
                 $"The session started at {DateTimeUtils.FormatLocalDateTime(policy.Zone, old.StartsAt)}, " +
                 $"before now ({DateTimeUtils.FormatLocalDateTime(policy.Zone, now)}).";
-            conflicts.Add(CreateOldConflict(old, RuleCodes.AlreadyStarted, message, policy));
+            var alreadyStartedConflict = CreateOldConflict(old, RuleCodes.AlreadyStarted, message, policy);
+            conflicts.Add(alreadyStartedConflict);
         }
 
         if (old.CancelledAt is { } cancelledAt)
@@ -59,6 +60,9 @@ public static class MoveCheck
             $"from {DateTimeUtils.FormatLocalDateTime(policy.Zone, old.StartsAt)} in {old.RoomId}{suffix}");
     }
 
-    private static ScheduleViolation CreateOldConflict(MoveSource old, string rule, string message, BookingPolicy policy) =>
-        new(rule, DateTimeUtils.GetLocalDate(policy.Zone, old.StartsAt), [old.Id], old.LessonIds, message);
+    private static ScheduleViolation CreateOldConflict(MoveSource old, string rule, string message, BookingPolicy policy)
+    {
+        var oldDate = DateTimeUtils.GetLocalDate(policy.Zone, old.StartsAt);
+        return new(rule, oldDate, [old.Id], old.LessonIds, message);
+    }
 }

@@ -36,7 +36,8 @@ var app = builder.Build();
 
 // Creates the database on first run, applies any pending migrations, then loads the exported week
 // if the database is still empty.
-await app.Services.InitialiseDatabaseAsync(app.Configuration.GetValue("Seed:Enabled", true), app.Logger);
+var isSeedEnabled = app.Configuration.GetValue("Seed:Enabled", true);
+await app.Services.InitialiseDatabaseAsync(isSeedEnabled, app.Logger);
 
 app.UseExceptionHandler();
 app.UseStatusCodePages();

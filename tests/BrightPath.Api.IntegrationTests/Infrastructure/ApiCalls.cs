@@ -19,15 +19,18 @@ public static class ApiCalls
 
     /// <summary><paramref name="localStart"/> is <c>yyyy-MM-dd HH:mm</c> in the centre's time (+07:00).</summary>
     public static Task<HttpResponseMessage> Book(
-        HttpClient client, string tutorId, string roomId, string localStart, int durationMin, params Guid[] studentIds) =>
-        client.PostAsJsonAsync("/api/sessions", new
+        HttpClient client, string tutorId, string roomId, string localStart, int durationMin, params Guid[] studentIds)
+    {
+        var body = new
         {
             tutorId,
             roomId,
             startsAt = $"{localStart.Replace(' ', 'T')}:00+07:00",
             durationMin,
             studentIds,
-        });
+        };
+        return client.PostAsJsonAsync("/api/sessions", body);
+    }
 
     public static Task<HttpResponseMessage> Cancel(
         HttpClient client, Guid sessionId, Guid attendeeId, string cancelledBy, string? note = null) =>

@@ -135,7 +135,11 @@ public static class ScheduleRules
 
     private static IEnumerable<ScheduleViolation> CheckClosedDays(List<RuleSession> sessions, BookingPolicy policy) =>
         sessions
-            .Where(s => policy.Options.ClosedDays.Contains(DateTimeUtils.GetLocalDate(policy.Zone, s.StartsAt).DayOfWeek))
+            .Where(s =>
+            {
+                var date = DateTimeUtils.GetLocalDate(policy.Zone, s.StartsAt);
+                return policy.Options.ClosedDays.Contains(date.DayOfWeek);
+            })
             .Select(s =>
             {
                 var date = DateTimeUtils.GetLocalDate(policy.Zone, s.StartsAt);
@@ -156,8 +160,9 @@ public static class ScheduleRules
                 || DateTimeUtils.GetLocalDate(policy.Zone, s.EndsAt) != DateTimeUtils.GetLocalDate(policy.Zone, s.StartsAt))
             .Select(s =>
             {
+                var localEndTime = DateTimeUtils.GetLocalTime(policy.Zone, s.EndsAt);
                 var message =
-                    $"{GetStudentNames(s.Attendees)} in {GetRoomAndTutorId(s.RoomId, s.TutorId)} runs {GetLocalStartTime(s, policy)}–{DateTimeUtils.FormatTime(DateTimeUtils.GetLocalTime(policy.Zone, s.EndsAt))}, " +
+                    $"{GetStudentNames(s.Attendees)} in {GetRoomAndTutorId(s.RoomId, s.TutorId)} runs {GetLocalStartTime(s, policy)}–{DateTimeUtils.FormatTime(localEndTime)}, " +
                     $"outside opening hours {DateTimeUtils.FormatTime(opens)}–{DateTimeUtils.FormatTime(closes)}.";
                 return CreateViolation(RuleCodes.OutsideHours, [s], message, policy);
             });
@@ -181,15 +186,14 @@ public static class ScheduleRules
         List<RuleSession> sessions,
         string message,
         BookingPolicy policy,
-        IEnumerable<string?>? lessonIds = null) =>
-        new(
-            rule,
-            DateTimeUtils.GetLocalDate(policy.Zone, sessions[0].StartsAt),
-            sessions.Select(s => s.Id).ToList(),
-            (lessonIds ?? sessions.SelectMany(s => s.Attendees.Select(a => a.LessonId).Order(StringComparer.Ordinal)))
-                .OfType<string>()
-                .ToList(),
-            message);
+        IEnumerable<string?>? lessonIds = null)
+    {
+        var date = DateTimeUtils.GetLocalDate(policy.Zone, sessions[0].StartsAt);
+        var sessionIds = sessions.Select(s => s.Id).ToList();
+        var attendeeLessonIds = sessions.SelectMany(s => s.Attendees.Select(a => a.LessonId).Order(StringComparer.Ordinal));
+        var violationLessonIds = (lessonIds ?? attendeeLessonIds).OfType<string>().ToList();
+        return new(rule, date, sessionIds, violationLessonIds, message);
+    }
 
     // Half-open [start, end), the same as the tstzrange in the exclusion constraints.
     private static bool IsOverlapping(RuleSession first, RuleSession second) => first.StartsAt < second.EndsAt && second.StartsAt < first.EndsAt;
@@ -216,6 +220,9 @@ public static class ScheduleRules
 
 
 
-    private static string GetLocalStartTime(RuleSession session, BookingPolicy policy) =>
-        DateTimeUtils.FormatTime(DateTimeUtils.GetLocalTime(policy.Zone, session.StartsAt));
+    private static string GetLocalStartTime(RuleSession session, BookingPolicy policy)
+    {
+        var localStartTime = DateTimeUtils.GetLocalTime(policy.Zone, session.StartsAt);
+        return DateTimeUtils.FormatTime(localStartTime);
+    }
 }

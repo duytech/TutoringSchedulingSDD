@@ -35,6 +35,11 @@ export function MoveSessionForm({ session, now, rooms, onMoved }: Props) {
     )
   const isSubmitDisabled = sending || isUnchangedMove(form, session)
 
+  const startsAtError = fieldError(problem, 'startsAt')
+  const roomIdError = fieldError(problem, 'roomId')
+  const durationMinError = fieldError(problem, 'durationMin')
+  const movedByError = fieldError(problem, 'movedBy')
+  const noteError = fieldError(problem, 'note')
   return (
     <form
       className="form"
@@ -58,7 +63,7 @@ export function MoveSessionForm({ session, now, rooms, onMoved }: Props) {
             />
           )}
         </Field>
-        <Field label="Start" error={fieldError(problem, 'startsAt')}>
+        <Field label="Start" error={startsAtError}>
           {(id) => (
             <select id={id} value={form.time} onChange={(event) => changeForm({ time: event.target.value })}>
               {timeOptions().map((option) => (
@@ -70,7 +75,7 @@ export function MoveSessionForm({ session, now, rooms, onMoved }: Props) {
       </div>
 
       <div className="form__row">
-        <Field label="Room" error={fieldError(problem, 'roomId')}>
+        <Field label="Room" error={roomIdError}>
           {(id) => (
             <select id={id} value={form.roomId} onChange={(event) => changeForm({ roomId: event.target.value })}>
               {rooms.map((room) => (
@@ -79,7 +84,7 @@ export function MoveSessionForm({ session, now, rooms, onMoved }: Props) {
             </select>
           )}
         </Field>
-        <Field label="Length" error={fieldError(problem, 'durationMin')}>
+        <Field label="Length" error={durationMinError}>
           {(id) => (
             <select
               id={id}
@@ -100,9 +105,9 @@ export function MoveSessionForm({ session, now, rooms, onMoved }: Props) {
         label="Moved by"
         value={form.movedBy}
         onChange={(movedBy) => changeForm({ movedBy })}
-        error={fieldError(problem, 'movedBy')}
+        error={movedByError}
       />
-      <Field label="Note" error={fieldError(problem, 'note')}>
+      <Field label="Note" error={noteError}>
         {(id) => (
           <input
             id={id}

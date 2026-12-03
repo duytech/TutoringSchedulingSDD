@@ -36,7 +36,9 @@ public sealed class ScheduleRulesTests
     [Fact]
     public void Two_sessions_in_one_room_at_once_break_room_overlap()
     {
-        var violations = ScheduleRules.Check([Session("T1", "R1", "09:00", 60), Session("T2", "R1", "09:30", 60)], Policy);
+        var first = Session("T1", "R1", "09:00", 60);
+        var second = Session("T2", "R1", "09:30", 60);
+        var violations = ScheduleRules.Check([first, second], Policy);
         var violation = Assert.Single(violations);
         Assert.Equal(RuleCodes.RoomOverlap, violation.Rule);
         Assert.Equal("R1 holds two sessions at once: T1 at 09:00 and T2 at 09:30.", violation.Message);
@@ -75,7 +77,9 @@ public sealed class ScheduleRulesTests
     [Fact]
     public void Touching_sessions_do_not_overlap()
     {
-        var violations = ScheduleRules.Check([Session("T1", "R1", "09:00", 60), Session("T1", "R1", "10:00", 60)], Policy);
+        var first = Session("T1", "R1", "09:00", 60);
+        var second = Session("T1", "R1", "10:00", 60);
+        var violations = ScheduleRules.Check([first, second], Policy);
         Assert.Empty(violations);
     }
 
@@ -87,7 +91,8 @@ public sealed class ScheduleRulesTests
     [InlineData("21:00", 240, true)] // ends at 01:00 the next day
     public void Session_must_fit_opening_hours(string start, int minutes, bool isBroken)
     {
-        var violations = ScheduleRules.Check([Session("T1", "R1", start, minutes)], Policy);
+        var session = Session("T1", "R1", start, minutes);
+        var violations = ScheduleRules.Check([session], Policy);
         Assert.Equal(isBroken, violations.Any(v => v.Rule == RuleCodes.OutsideHours));
     }
 
@@ -183,7 +188,8 @@ public sealed class ScheduleRulesTests
     [Fact]
     public void A_monday_session_breaks_closed_day()
     {
-        var monday = OnMonday(Session("T3", "R3", "10:00", 60));
+        var friday = Session("T3", "R3", "10:00", 60);
+        var monday = OnMonday(friday);
         var violation = Assert.Single(ScheduleRules.Check([monday], Policy));
         Assert.Equal(RuleCodes.ClosedDay, violation.Rule);
     }
@@ -191,7 +197,8 @@ public sealed class ScheduleRulesTests
     [Fact]
     public void Closed_day_message_names_the_day()
     {
-        var monday = OnMonday(Session("T3", "R3", "10:00", 60, Booked("A")));
+        var friday = Session("T3", "R3", "10:00", 60, Booked("A"));
+        var monday = OnMonday(friday);
         var violation = Assert.Single(ScheduleRules.Check([monday], Policy));
         Assert.Equal("A in R3 with T3 at 10:00 on Monday 2026-03-09; the centre is closed on Mondays.", violation.Message);
     }
@@ -200,7 +207,8 @@ public sealed class ScheduleRulesTests
     public void Violations_are_ordered_by_date_then_rule()
     {
         // Monday: closed, before opening and three attendees. Friday: two sessions in one room.
-        var monday = OnMonday(Session("T3", "R3", "08:00", 60, Booked("A"), Booked("B"), Booked("C")));
+        var friday = Session("T3", "R3", "08:00", 60, Booked("A"), Booked("B"), Booked("C"));
+        var monday = OnMonday(friday);
         var fridayFirst = Session("T1", "R1", "09:00", 60);
         var fridaySecond = Session("T2", "R1", "09:30", 60);
 
@@ -245,7 +253,9 @@ public sealed class ScheduleRulesTests
     private static RuleSession Session(
         string tutor, string room, string start, int minutes, params RuleAttendee[] attendees)
     {
-        var startsAt = DateTimeUtils.ConvertLocalToUtc(Policy.Zone, new DateOnly(2026, 3, 6), TimeOnly.Parse(start));
+        var friday = new DateOnly(2026, 3, 6);
+        var startTime = TimeOnly.Parse(start);
+        var startsAt = DateTimeUtils.ConvertLocalToUtc(Policy.Zone, friday, startTime);
         RuleAttendee[] sessionAttendees = attendees.Length > 0 ? attendees : [Booked(Guid.NewGuid().ToString())];
         return new RuleSession(
             Guid.NewGuid(), tutor, tutor, room, startsAt, startsAt.AddMinutes(minutes), IsCancelled: false,

@@ -25,6 +25,7 @@ public sealed class GetDaySessionsHandler(
         var moveTargets = await sessionReader.GetMoveTargetsAsync(targetIds, ct);
 
         var views = DaySessions.Build(sessions, changes, bookingPolicy, moveTargets);
-        return new DaySessionsView(localDate, DateTimeUtils.ToLocal(bookingPolicy.Zone, utcNow), views);
+        var localNow = DateTimeUtils.ToLocal(bookingPolicy.Zone, utcNow);
+        return new DaySessionsView(localDate, localNow, views);
     }
 }

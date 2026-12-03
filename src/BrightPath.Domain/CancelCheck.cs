@@ -31,7 +31,8 @@ public static class CancelCheck
             var message =
                 $"The session started at {DateTimeUtils.FormatLocalDateTime(policy.Zone, session.StartsAt)}, " +
                 $"before now ({DateTimeUtils.FormatLocalDateTime(policy.Zone, now)}).";
-            conflicts.Add(Conflict(RuleCodes.AlreadyStarted, message));
+            var alreadyStartedConflict = Conflict(RuleCodes.AlreadyStarted, message);
+            conflicts.Add(alreadyStartedConflict);
         }
 
         if (attendee.Status == AttendeeStatus.Cancelled)
@@ -40,7 +41,9 @@ public static class CancelCheck
                 ? $" at {DateTimeUtils.FormatLocalDateTime(policy.Zone, cancelledAt)}"
                 : "";
             var by = attendee.CancelledBy is { } who ? $" by {who}" : "";
-            conflicts.Add(Conflict(RuleCodes.AlreadyCancelled, $"{attendee.StudentName} was already cancelled{at}{by}."));
+            var alreadyCancelledConflict =
+                Conflict(RuleCodes.AlreadyCancelled, $"{attendee.StudentName} was already cancelled{at}{by}.");
+            conflicts.Add(alreadyCancelledConflict);
         }
 
         if (conflicts.Count > 0)
@@ -48,16 +51,16 @@ public static class CancelCheck
             return new CancelDecision(conflicts, Chargeable: false, IsAfterCutoff: false, IsSessionCancelled: false);
         }
 
-        return new CancelDecision(
-            [],
-            policy.IsChargeable(cancelledBy, now, session.StartsAt),
-            policy.IsAfterCutoff(now, session.StartsAt),
-            IsSessionCancelled: session.Attendees.All(a => a.Id == attendeeId || a.Status != AttendeeStatus.Booked));
+        var isChargeable = policy.IsChargeable(cancelledBy, now, session.StartsAt);
+        var isAfterCutoff = policy.IsAfterCutoff(now, session.StartsAt);
+        var isSessionCancelled = session.Attendees.All(a => a.Id == attendeeId || a.Status != AttendeeStatus.Booked);
+        return new CancelDecision([], isChargeable, isAfterCutoff, isSessionCancelled);
 
         ScheduleViolation Conflict(string rule, string message)
         {
             string[] lessonIds = attendee.LessonId is { } lessonId ? [lessonId] : [];
-            return new(rule, DateTimeUtils.GetLocalDate(policy.Zone, session.StartsAt), [session.Id], lessonIds, message);
+            var sessionDate = DateTimeUtils.GetLocalDate(policy.Zone, session.StartsAt);
+            return new(rule, sessionDate, [session.Id], lessonIds, message);
         }
     }
 }

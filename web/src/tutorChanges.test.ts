@@ -62,10 +62,12 @@ describe('changesAfterCutoff', () => {
 
   it('is oldest first across sessions, with the student before the session at the same time', () => {
     const at = '2026-03-06T09:00:00+07:00'
-    const changes = changesAfterCutoff([
-      session('s-early', '2026-03-06T11:00:00+07:00', 'R1', [change(at, true, 'a1'), change(at, true)]),
-      session('s-late', '2026-03-06T14:00:00+07:00', 'R2', [change('2026-03-06T08:30:00+07:00', true)]),
-    ])
+    const studentChange = change(at, true, 'a1')
+    const sessionChange = change(at, true)
+    const lateChange = change('2026-03-06T08:30:00+07:00', true)
+    const early = session('s-early', '2026-03-06T11:00:00+07:00', 'R1', [studentChange, sessionChange])
+    const late = session('s-late', '2026-03-06T14:00:00+07:00', 'R2', [lateChange])
+    const changes = changesAfterCutoff([early, late])
 
     expect(changes.map((late) => [late.sessionId, late.attendeeId])).toEqual([
       ['s-late', null],
@@ -76,6 +78,7 @@ describe('changesAfterCutoff', () => {
   })
 
   it('is empty when nothing changed after the cut-off', () => {
-    expect(changesAfterCutoff([session('s', '2026-03-06T09:00:00+07:00', 'R1', [])])).toEqual([])
+    const unchanged = session('s', '2026-03-06T09:00:00+07:00', 'R1', [])
+    expect(changesAfterCutoff([unchanged])).toEqual([])
   })
 })

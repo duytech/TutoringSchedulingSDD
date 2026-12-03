@@ -31,7 +31,8 @@ public sealed class TutorDaySheetTests
     [Fact]
     public void A_tutor_cancellation_on_the_day_is_flagged_on_its_session()
     {
-        var sheet = Export("T3", new DateOnly(2026, 3, 5));
+        var date = new DateOnly(2026, 3, 5);
+        var sheet = Export("T3", date);
 
         Assert.Equal(["L014", "L017"], sheet.Sessions.Select(Lesson));
         Assert.NotNull(sheet.Sessions[1].CancelledAt);
@@ -47,7 +48,8 @@ public sealed class TutorDaySheetTests
     [Fact]
     public void A_family_cancellation_is_flagged_too()
     {
-        var sheet = Export("T2", new DateOnly(2026, 3, 3));
+        var date = new DateOnly(2026, 3, 3);
+        var sheet = Export("T2", date);
 
         Assert.Equal(["L002", "L005"], sheet.Sessions.Select(Lesson));
         var (_, change) = Assert.Single(Late(sheet));
@@ -58,12 +60,16 @@ public sealed class TutorDaySheetTests
     [Fact]
     public void The_exam_pair_is_one_session_and_flagged_rows_stay_in()
     {
-        var pair = Assert.Single(Export("T1", new DateOnly(2026, 3, 4)).Sessions);
+        var fourth = new DateOnly(2026, 3, 4);
+        var t1Sheet = Export("T1", fourth);
+        var pair = Assert.Single(t1Sheet.Sessions);
         Assert.Equal(["L009", "L010"], pair.Attendees.Select(a => a.LessonId));
 
-        Assert.Equal(["L008", "L012"], Export("T2", new DateOnly(2026, 3, 4)).Sessions.Select(Lesson));
+        var t2Sheet = Export("T2", fourth);
+        Assert.Equal(["L008", "L012"], t2Sheet.Sessions.Select(Lesson));
 
-        var tenth = Export("T1", new DateOnly(2026, 3, 10)).Sessions;
+        var tenthDate = new DateOnly(2026, 3, 10);
+        var tenth = Export("T1", tenthDate).Sessions;
         Assert.Equal(["L033", "L034"], tenth.Select(Lesson));
         Assert.Equal(["R1", "R2"], tenth.Select(s => s.RoomId));
         Assert.Equal([false, true], tenth.Select(s => s.HasLegacyViolation));
@@ -72,7 +78,8 @@ public sealed class TutorDaySheetTests
     [Fact]
     public void Tomorrow_is_not_final_before_the_cutoff()
     {
-        var sheet = Export("T3", new DateOnly(2026, 3, 7));
+        var date = new DateOnly(2026, 3, 7);
+        var sheet = Export("T3", date);
 
         Assert.Equal(["L028"], sheet.Sessions.Select(Lesson));
         Assert.Equal(DateTimeOffset.Parse("2026-03-06T16:00:00+07:00"), sheet.Cutoff);
@@ -82,7 +89,8 @@ public sealed class TutorDaySheetTests
     [Fact]
     public void A_day_off_is_empty()
     {
-        var sheet = Export("T2", new DateOnly(2026, 3, 9));
+        var date = new DateOnly(2026, 3, 9);
+        var sheet = Export("T2", date);
 
         Assert.Empty(sheet.Sessions);
     }
@@ -104,11 +112,12 @@ public sealed class TutorDaySheetTests
 
         foreach (var date in dates)
         {
-            var day = DaySessions.Build(Seed.GetDaySessionsOn(date, Policy), Seed.Changes, Policy, moveTargets);
+            var daySessions = Seed.GetDaySessionsOn(date, Policy);
+            var day = DaySessions.Build(daySessions, Seed.Changes, Policy, moveTargets);
             foreach (var tutor in Seed.Tutors)
             {
-                var sheet = TutorDaySheet.Build(
-                    tutor, date, PinnedNow, Seed.GetTutorDayOn(tutor.Id, date, Policy), Seed.Changes, Policy, moveTargets);
+                var tutorDay = Seed.GetTutorDayOn(tutor.Id, date, Policy);
+                var sheet = TutorDaySheet.Build(tutor, date, PinnedNow, tutorDay, Seed.Changes, Policy, moveTargets);
                 var inDay = day.Where(s => s.TutorId == tutor.Id);
 
                 Assert.Equal(JsonSerializer.Serialize(inDay), JsonSerializer.Serialize(sheet.Sessions));
@@ -120,14 +129,12 @@ public sealed class TutorDaySheetTests
     private static List<(SessionView Session, BookingChangeView Change)> Late(TutorDaySheetView sheet) =>
         sheet.Sessions.SelectMany(s => s.Changes.Where(c => c.IsAfterCutoff).Select(c => (s, c))).ToList();
 
-    private static TutorDaySheetView Export(string tutorId, DateOnly date) =>
-        TutorDaySheet.Build(
-            Seed.Tutors.Single(t => t.Id == tutorId),
-            date,
-            PinnedNow,
-            Seed.GetTutorDayOn(tutorId, date, Policy),
-            Seed.Changes,
-            Policy);
+    private static TutorDaySheetView Export(string tutorId, DateOnly date)
+    {
+        var tutor = Seed.Tutors.Single(t => t.Id == tutorId);
+        var tutorDay = Seed.GetTutorDayOn(tutorId, date, Policy);
+        return TutorDaySheet.Build(tutor, date, PinnedNow, tutorDay, Seed.Changes, Policy);
+    }
 
     private static TutorDaySheetView EmptyDay(DateTimeOffset now) => TutorDaySheet.Build(T1, Friday, now, [], [], Policy);
 

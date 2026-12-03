@@ -20,13 +20,13 @@ public sealed class ReferenceListEndpointTests(BrightPathApiFactory brightPathAp
     {
         var tutors = await ApiCalls.GetTutors(brightPathApiFactory.CreateClient());
 
-        Assert.Equal(
-            [
-                new TutorView("T1", "Ngoc Anh", "Maths"),
-                new TutorView("T2", "Pham Duc", "English"),
-                new TutorView("T3", "Le Thu", "Physics"),
-            ],
-            tutors);
+        TutorView[] expected =
+        [
+            new TutorView("T1", "Ngoc Anh", "Maths"),
+            new TutorView("T2", "Pham Duc", "English"),
+            new TutorView("T3", "Le Thu", "Physics"),
+        ];
+        Assert.Equal(expected, tutors);
     }
 
     [Fact]

@@ -22,12 +22,8 @@ public static class BookingCheck
             var message =
                 $"The session starts at {DateTimeUtils.FormatLocalDateTime(policy.Zone, ruleSession.StartsAt)}, " +
                 $"before now ({DateTimeUtils.FormatLocalDateTime(policy.Zone, now)}).";
-            var inThePastConflict = new ScheduleViolation(
-                RuleCodes.InThePast,
-                DateTimeUtils.GetLocalDate(policy.Zone, ruleSession.StartsAt),
-                [ruleSession.Id],
-                [],
-                message);
+            var sessionDate = DateTimeUtils.GetLocalDate(policy.Zone, ruleSession.StartsAt);
+            var inThePastConflict = new ScheduleViolation(RuleCodes.InThePast, sessionDate, [ruleSession.Id], [], message);
             conflicts.Add(inThePastConflict);
         }
 

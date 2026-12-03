@@ -87,7 +87,8 @@ describe('DayPage', () => {
     await user.clear(date)
     await user.type(date, '2026-03-07')
     await user.selectOptions(screen.getByLabelText('Student'), 'Vu Ha My')
-    await user.click(screen.getByRole('button', { name: 'Book' }))
+    const bookButton = screen.getByRole('button', { name: 'Book' })
+    await user.click(bookButton)
 
     const dayHeading = await screen.findByRole('heading', { name: 'Saturday 7 March 2026' })
     expect(dayHeading).toBeInTheDocument()
@@ -128,9 +129,11 @@ describe('DayPage', () => {
 
     const sessionCard = await screen.findByRole('button', { name: '10:30–12:00' })
     await user.click(sessionCard)
-    await user.click(screen.getByRole('button', { name: 'Cancel Bui An Nhien' }))
+    const cancelStudentButton = screen.getByRole('button', { name: 'Cancel Bui An Nhien' })
+    await user.click(cancelStudentButton)
     await user.selectOptions(screen.getByLabelText('Cancelled by'), 'family')
-    await user.click(screen.getByRole('button', { name: 'Confirm cancel' }))
+    const confirmCancelButton = screen.getByRole('button', { name: 'Confirm cancel' })
+    await user.click(confirmCancelButton)
 
     const outcome = await screen.findByText(
       'Bui An Nhien cancelled · chargeable · after the tutor was told · the session is cancelled',
@@ -147,7 +150,8 @@ describe('DayPage', () => {
 
     const sessionCard = await screen.findByRole('button', { name: '10:30–12:00' })
     await user.click(sessionCard)
-    await user.click(screen.getByRole('button', { name: '→' }))
+    const nextDayButton = screen.getByRole('button', { name: '→' })
+    await user.click(nextDayButton)
 
     expect(screen.queryByRole('complementary', { name: 'Session' })).not.toBeInTheDocument()
   })
