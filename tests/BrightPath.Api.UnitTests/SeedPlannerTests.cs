@@ -1,3 +1,4 @@
+using BrightPath.Api.UnitTests.Infrastructure;
 using BrightPath.Domain;
 using BrightPath.Infrastructure.Seed;
 
@@ -6,10 +7,7 @@ namespace BrightPath.Api.UnitTests;
 /// <summary>The real export, planned without a database.</summary>
 public sealed class SeedPlannerTests
 {
-    private static readonly SeedPlan Plan = SeedPlanner.Plan(
-        SeedCsv.ReadTutors(Path.Combine(SeedCsv.Directory, "tutors.csv")),
-        SeedCsv.ReadLessons(Path.Combine(SeedCsv.Directory, "lessons_export.csv")),
-        TestPolicy.Create());
+    private static readonly SeedPlan Plan = SeedExport.LoadPlan(TestPolicy.Create());
 
     private static Attendee Lesson(string lessonId) => Plan.Attendees.Single(a => a.SourceLessonId == lessonId);
 

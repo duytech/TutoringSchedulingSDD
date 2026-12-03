@@ -27,10 +27,12 @@ public sealed class LayerTests
     [Fact]
     public void Application_knows_no_database_and_no_http()
     {
-        Assert.Empty(FindReferencesStartingWith(
+        var references = FindReferencesStartingWith(
             typeof(CreateSessionHandler).Assembly,
             "Microsoft.EntityFrameworkCore", "Npgsql", "Microsoft.AspNetCore", "BrightPath.Infrastructure",
-            "BrightPath.Api"));
+            "BrightPath.Api");
+
+        Assert.Empty(references);
     }
 
     private static List<string> FindReferencesStartingWith(Assembly assembly, params string[] prefixes) =>

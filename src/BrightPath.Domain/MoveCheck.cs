@@ -32,14 +32,14 @@ public static class MoveCheck
 
         if (old.CancelledAt is { } cancelledAt)
         {
-            conflicts.Add(CreateOldConflict(
-                old,
-                RuleCodes.AlreadyCancelled,
-                $"The session was already cancelled at {DateTimeUtils.FormatLocalDateTime(policy.Zone, cancelledAt)}.",
-                policy));
+            var message = $"The session was already cancelled at {DateTimeUtils.FormatLocalDateTime(policy.Zone, cancelledAt)}.";
+            var alreadyCancelledConflict = CreateOldConflict(old, RuleCodes.AlreadyCancelled, message, policy);
+            conflicts.Add(alreadyCancelledConflict);
         }
 
-        conflicts.AddRange(BookingCheck.FindConflicts(candidate, sameDay.Where(s => s.Id != old.Id), now, policy));
+        var sameDayWithoutOld = sameDay.Where(session => session.Id != old.Id);
+        var candidateConflicts = BookingCheck.FindConflicts(candidate, sameDayWithoutOld, now, policy);
+        conflicts.AddRange(candidateConflicts);
         return conflicts;
     }
 

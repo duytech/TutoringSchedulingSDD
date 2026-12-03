@@ -50,8 +50,9 @@ public sealed class TutorDayEndpointTests(BrightPathApiFactory brightPathApiFact
     [Fact]
     public async Task A_cancel_after_the_cutoff_is_flagged_student_first()
     {
-        var booked = await ApiCalls.ReadSession(await ApiCalls.Book(
-            _morning.CreateClient(), "T2", "R6", "2026-04-02 14:00", 60, await brightPathApiFactory.GetStudentId("Vu Ha My")));
+        var studentId = await brightPathApiFactory.GetStudentId("Vu Ha My");
+        var bookResponse = await ApiCalls.Book(_morning.CreateClient(), "T2", "R6", "2026-04-02 14:00", 60, studentId);
+        var booked = await ApiCalls.ReadSession(bookResponse);
         var evening = _evening.CreateClient();
 
         await ApiCalls.Cancel(evening, booked.Id, booked.Attendees[0].Id, "family", "sick");
@@ -69,8 +70,9 @@ public sealed class TutorDayEndpointTests(BrightPathApiFactory brightPathApiFact
     public async Task A_move_to_the_next_day_shows_on_both_days()
     {
         var client = _morning.CreateClient();
-        var booked = await ApiCalls.ReadSession(await ApiCalls.Book(
-            client, "T3", "R6", "2026-04-02 09:00", 60, await brightPathApiFactory.GetStudentId("Do Van Kien")));
+        var studentId = await brightPathApiFactory.GetStudentId("Do Van Kien");
+        var bookResponse = await ApiCalls.Book(client, "T3", "R6", "2026-04-02 09:00", 60, studentId);
+        var booked = await ApiCalls.ReadSession(bookResponse);
         var moved = await ApiCalls.ReadSession(await ApiCalls.Move(client, booked.Id, "2026-04-03 09:00", "family"));
 
         var before = await ApiCalls.GetTutorDaySheet(client, "T3", "2026-04-02");

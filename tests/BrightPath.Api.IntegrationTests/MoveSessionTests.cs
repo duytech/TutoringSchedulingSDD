@@ -52,8 +52,9 @@ public sealed class MoveSessionTests(BrightPathApiFactory brightPathApiFactory) 
     public async Task A_move_can_overlap_its_own_old_slot()
     {
         var client = _moved.CreateClient();
-        var booked = await ApiCalls.ReadSession(await ApiCalls.Book(
-            client, "T2", "R3", "2026-03-26 14:00", 90, await brightPathApiFactory.GetStudentId("Le Minh Chau")));
+        var studentId = await brightPathApiFactory.GetStudentId("Le Minh Chau");
+        var bookResponse = await ApiCalls.Book(client, "T2", "R3", "2026-03-26 14:00", 90, studentId);
+        var booked = await ApiCalls.ReadSession(bookResponse);
 
         var response = await ApiCalls.Move(client, booked.Id, "2026-03-26 14:30", "centre");
 
@@ -65,13 +66,15 @@ public sealed class MoveSessionTests(BrightPathApiFactory brightPathApiFactory) 
     {
         var client = _moved.CreateClient();
         await ApiCalls.Book(client, "T3", "R4", "2026-03-27 09:00", 60, await brightPathApiFactory.GetStudentId("Do Van Kien"));
-        var mine = await ApiCalls.ReadSession(await ApiCalls.Book(
-            client, "T1", "R5", "2026-03-27 09:00", 60, await brightPathApiFactory.GetStudentId("Nguyen Thi Ha")));
+        var studentId = await brightPathApiFactory.GetStudentId("Nguyen Thi Ha");
+        var bookResponse = await ApiCalls.Book(client, "T1", "R5", "2026-03-27 09:00", 60, studentId);
+        var mine = await ApiCalls.ReadSession(bookResponse);
 
         var response = await ApiCalls.Move(client, mine.Id, "2026-03-27 09:00", "centre", "R4");
 
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
-        Assert.Equal(RuleCodes.RoomOverlap, Assert.Single(await ApiCalls.ReadConflicts(response)).Rule);
+        var conflicts = await ApiCalls.ReadConflicts(response);
+        Assert.Equal(RuleCodes.RoomOverlap, Assert.Single(conflicts).Rule);
         var still = await ApiCalls.ReadSession(await client.GetAsync($"/api/sessions/{mine.Id}"));
         Assert.Null(still.CancelledAt);
         Assert.Null(still.MovedTo);
@@ -81,22 +84,25 @@ public sealed class MoveSessionTests(BrightPathApiFactory brightPathApiFactory) 
     public async Task A_session_already_moved_cannot_be_moved_again()
     {
         var client = _moved.CreateClient();
-        var booked = await ApiCalls.ReadSession(await ApiCalls.Book(
-            client, "T3", "R5", "2026-03-27 13:00", 60, await brightPathApiFactory.GetStudentId("Bui An Nhien")));
+        var studentId = await brightPathApiFactory.GetStudentId("Bui An Nhien");
+        var bookResponse = await ApiCalls.Book(client, "T3", "R5", "2026-03-27 13:00", 60, studentId);
+        var booked = await ApiCalls.ReadSession(bookResponse);
         await ApiCalls.Move(client, booked.Id, "2026-03-27 15:00", "centre");
 
         var again = await ApiCalls.Move(client, booked.Id, "2026-03-27 17:00", "centre");
 
         Assert.Equal(HttpStatusCode.Conflict, again.StatusCode);
-        Assert.Equal(RuleCodes.AlreadyCancelled, Assert.Single(await ApiCalls.ReadConflicts(again)).Rule);
+        var conflicts = await ApiCalls.ReadConflicts(again);
+        Assert.Equal(RuleCodes.AlreadyCancelled, Assert.Single(conflicts).Rule);
     }
 
     [Fact]
     public async Task The_day_shows_where_a_session_moved_to_on_another_day()
     {
         var client = _moved.CreateClient();
-        var booked = await ApiCalls.ReadSession(await ApiCalls.Book(
-            client, "T1", "R6", "2026-03-26 16:00", 60, await brightPathApiFactory.GetStudentId("Bui An Nhien")));
+        var studentId = await brightPathApiFactory.GetStudentId("Bui An Nhien");
+        var bookResponse = await ApiCalls.Book(client, "T1", "R6", "2026-03-26 16:00", 60, studentId);
+        var booked = await ApiCalls.ReadSession(bookResponse);
         var moved = await ApiCalls.ReadSession(await ApiCalls.Move(client, booked.Id, "2026-03-27 16:00", "tutor"));
 
         var day = await ApiCalls.GetDaySessions(client, "2026-03-26");
@@ -110,8 +116,9 @@ public sealed class MoveSessionTests(BrightPathApiFactory brightPathApiFactory) 
     public async Task A_move_waits_for_a_cancel_of_the_same_session_and_then_refuses()
     {
         var client = _moved.CreateClient();
-        var booked = await ApiCalls.ReadSession(await ApiCalls.Book(
-            client, "T2", "R6", "2026-03-27 10:00", 60, await brightPathApiFactory.GetStudentId("Vu Ha My")));
+        var studentId = await brightPathApiFactory.GetStudentId("Vu Ha My");
+        var bookResponse = await ApiCalls.Book(client, "T2", "R6", "2026-03-27 10:00", 60, studentId);
+        var booked = await ApiCalls.ReadSession(bookResponse);
 
         // The other receptionist cancels the session, holding the row the API locks.
         await using var other = brightPathApiFactory.OpenDb();
@@ -135,6 +142,7 @@ public sealed class MoveSessionTests(BrightPathApiFactory brightPathApiFactory) 
 
         var response = await ours;
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
-        Assert.Equal(RuleCodes.AlreadyCancelled, Assert.Single(await ApiCalls.ReadConflicts(response)).Rule);
+        var conflicts = await ApiCalls.ReadConflicts(response);
+        Assert.Equal(RuleCodes.AlreadyCancelled, Assert.Single(conflicts).Rule);
     }
 }
