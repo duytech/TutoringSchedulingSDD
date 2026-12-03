@@ -116,7 +116,8 @@ public sealed class ScheduleRulesTests
     [Fact]
     public void Seven_sessions_in_a_day_break_tutor_load()
     {
-        var violation = Assert.Single(ScheduleRules.Check(TutorDay(7), Policy));
+        var violations = ScheduleRules.Check(TutorDay(7), Policy);
+        var violation = Assert.Single(violations);
         Assert.Equal(RuleCodes.TutorLoad, violation.Rule);
         Assert.Equal(7, violation.SessionIds.Count);
         Assert.Equal("T1 T1 has 7 sessions on 2026-03-06; the limit is 6.", violation.Message);

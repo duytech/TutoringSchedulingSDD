@@ -76,7 +76,8 @@ public sealed class SessionConflictTests(BrightPathApiFactory brightPathApiFacto
         var created = await ApiCalls.ReadSession(response);
         Assert.Equal($"/api/sessions/{created.Id}", response.Headers.Location?.OriginalString);
 
-        var session = await ApiCalls.ReadSession(await _client.GetAsync(response.Headers.Location));
+        var sessionResponse = await _client.GetAsync(response.Headers.Location);
+        var session = await ApiCalls.ReadSession(sessionResponse);
         Assert.Equal(new[] { ha, kien }.Order(), session.Attendees.Select(a => a.StudentId).Order());
         Assert.All(session.Attendees, a => Assert.Equal(AttendeeStatus.Booked, a.Status));
         var change = Assert.Single(session.Changes);

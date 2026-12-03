@@ -118,7 +118,7 @@ public sealed class MoveSessionHandler(
         await unitOfWork.SaveChangesAsync(ct);
 
         var (noteOnOld, noteOnNew) = MoveCheck.BuildNotes(source, startsUtc, newRoomId, request.Note, bookingPolicy);
-        sessionRepository.Add(new Session
+        var newSession = new Session
         {
             Id = newId,
             TutorId = old.TutorId,
@@ -134,29 +134,30 @@ public sealed class MoveSessionHandler(
                     Status = AttendeeStatus.Booked,
                 })
                 .ToList(),
-        });
+        };
+        sessionRepository.Add(newSession);
         old.MovedToSessionId = newId;
-        bookingChangeRepository.AddChanges(
-            new BookingChange
-            {
-                Id = Guid.CreateVersion7(),
-                SessionId = old.Id,
-                Kind = ChangeKind.Moved,
-                ChangedAt = now,
-                ChangedBy = request.MovedBy,
-                AfterCutoff = bookingPolicy.IsAfterCutoff(now, old.StartsAt),
-                Note = noteOnOld,
-            },
-            new BookingChange
-            {
-                Id = Guid.CreateVersion7(),
-                SessionId = newId,
-                Kind = ChangeKind.Moved,
-                ChangedAt = now,
-                ChangedBy = request.MovedBy,
-                AfterCutoff = bookingPolicy.IsAfterCutoff(now, startsUtc),
-                Note = noteOnNew,
-            });
+        var movedOnOldChange = new BookingChange
+        {
+            Id = Guid.CreateVersion7(),
+            SessionId = old.Id,
+            Kind = ChangeKind.Moved,
+            ChangedAt = now,
+            ChangedBy = request.MovedBy,
+            AfterCutoff = bookingPolicy.IsAfterCutoff(now, old.StartsAt),
+            Note = noteOnOld,
+        };
+        var movedOnNewChange = new BookingChange
+        {
+            Id = Guid.CreateVersion7(),
+            SessionId = newId,
+            Kind = ChangeKind.Moved,
+            ChangedAt = now,
+            ChangedBy = request.MovedBy,
+            AfterCutoff = bookingPolicy.IsAfterCutoff(now, startsUtc),
+            Note = noteOnNew,
+        };
+        bookingChangeRepository.AddChanges(movedOnOldChange, movedOnNewChange);
 
         try
         {

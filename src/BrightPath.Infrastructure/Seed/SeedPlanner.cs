@@ -79,7 +79,7 @@ public static class SeedPlanner
                 // Booked rows get no "created" change: the export does not say when they were made.
                 if (cancelledAt is { } changedAt)
                 {
-                    changes.Add(new BookingChange
+                    var cancelledChange = new BookingChange
                     {
                         Id = Guid.CreateVersion7(),
                         SessionId = sessionId,
@@ -89,11 +89,12 @@ public static class SeedPlanner
                         ChangedBy = cancelledBy,
                         AfterCutoff = policy.IsAfterCutoff(changedAt, slot.StartsAt),
                         Note = attendee.Note,
-                    });
+                    };
+                    changes.Add(cancelledChange);
                 }
             }
 
-            sessions.Add(new Session
+            var session = new Session
             {
                 Id = sessionId,
                 TutorId = slot.Rows[0].TutorId,
@@ -104,7 +105,8 @@ public static class SeedPlanner
                 CancelledAt = slot.IsCancelled ? attendees.Max(a => a.CancelledAt) : null,
                 LegacyViolation = legacySlots.Contains(slot),
                 Attendees = attendees,
-            });
+            };
+            sessions.Add(session);
         }
 
         return new SeedPlan(tutors, students, sessions, changes);

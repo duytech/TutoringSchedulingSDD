@@ -25,7 +25,8 @@ public sealed class MoveSessionTests(BrightPathApiFactory brightPathApiFactory) 
         var client = _moved.CreateClient();
         var my = await brightPathApiFactory.GetStudentId("Vu Ha My");
         var long_ = await brightPathApiFactory.GetStudentId("Tran Bao Long");
-        var pair = await ApiCalls.ReadSession(await ApiCalls.Book(client, "T1", "R1", "2026-03-26 10:00", 60, my, long_));
+        var bookResponse = await ApiCalls.Book(client, "T1", "R1", "2026-03-26 10:00", 60, my, long_);
+        var pair = await ApiCalls.ReadSession(bookResponse);
         await ApiCalls.Cancel(client, pair.Id, pair.Attendees.Single(a => a.StudentId == my).Id, "centre");
 
         var response = await ApiCalls.Move(client, pair.Id, "2026-03-26 12:00", "family", "R2");
@@ -39,7 +40,8 @@ public sealed class MoveSessionTests(BrightPathApiFactory brightPathApiFactory) 
         Assert.Equal(ChangeKind.Moved, arrived.Kind);
         Assert.Equal("from 2026-03-26 10:00 in R1", arrived.Note);
 
-        var old = await ApiCalls.ReadSession(await client.GetAsync($"/api/sessions/{pair.Id}"));
+        var oldResponse = await client.GetAsync($"/api/sessions/{pair.Id}");
+        var old = await ApiCalls.ReadSession(oldResponse);
         Assert.NotNull(old.CancelledAt);
         Assert.Equal(moved.Id, old.MovedToSessionId);
         Assert.Equal(new MovedToView(moved.Id, DateTimeOffset.Parse("2026-03-26T12:00:00+07:00"), "R2"), old.MovedTo);
@@ -75,7 +77,8 @@ public sealed class MoveSessionTests(BrightPathApiFactory brightPathApiFactory) 
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
         var conflicts = await ApiCalls.ReadConflicts(response);
         Assert.Equal(RuleCodes.RoomOverlap, Assert.Single(conflicts).Rule);
-        var still = await ApiCalls.ReadSession(await client.GetAsync($"/api/sessions/{mine.Id}"));
+        var stillResponse = await client.GetAsync($"/api/sessions/{mine.Id}");
+        var still = await ApiCalls.ReadSession(stillResponse);
         Assert.Null(still.CancelledAt);
         Assert.Null(still.MovedTo);
     }
@@ -103,7 +106,8 @@ public sealed class MoveSessionTests(BrightPathApiFactory brightPathApiFactory) 
         var studentId = await brightPathApiFactory.GetStudentId("Bui An Nhien");
         var bookResponse = await ApiCalls.Book(client, "T1", "R6", "2026-03-26 16:00", 60, studentId);
         var booked = await ApiCalls.ReadSession(bookResponse);
-        var moved = await ApiCalls.ReadSession(await ApiCalls.Move(client, booked.Id, "2026-03-27 16:00", "tutor"));
+        var moveResponse = await ApiCalls.Move(client, booked.Id, "2026-03-27 16:00", "tutor");
+        var moved = await ApiCalls.ReadSession(moveResponse);
 
         var day = await ApiCalls.GetDaySessions(client, "2026-03-26");
 

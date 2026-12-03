@@ -33,7 +33,8 @@ public sealed class DaySessionsTests
     [Fact]
     public void A_family_cancellation_after_the_cutoff_is_shown_with_its_change()
     {
-        var l005 = SessionOf(Export(new DateOnly(2026, 3, 3)), "L005");
+        var day = Export(new DateOnly(2026, 3, 3));
+        var l005 = SessionOf(day, "L005");
 
         Assert.NotNull(l005.CancelledAt);
         var attendee = Assert.Single(l005.Attendees);
@@ -91,7 +92,8 @@ public sealed class DaySessionsTests
     [Fact]
     public void Times_are_local_not_utc()
     {
-        var view = Assert.Single(Build(Session("R1", "09:00")));
+        var views = Build(Session("R1", "09:00"));
+        var view = Assert.Single(views);
 
         Assert.Equal(DateTimeOffset.Parse("2026-03-06T09:00:00+07:00"), view.StartsAt);
         Assert.Equal(TimeSpan.FromHours(7), view.StartsAt.Offset);

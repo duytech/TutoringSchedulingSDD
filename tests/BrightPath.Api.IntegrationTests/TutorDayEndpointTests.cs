@@ -73,7 +73,8 @@ public sealed class TutorDayEndpointTests(BrightPathApiFactory brightPathApiFact
         var studentId = await brightPathApiFactory.GetStudentId("Do Van Kien");
         var bookResponse = await ApiCalls.Book(client, "T3", "R6", "2026-04-02 09:00", 60, studentId);
         var booked = await ApiCalls.ReadSession(bookResponse);
-        var moved = await ApiCalls.ReadSession(await ApiCalls.Move(client, booked.Id, "2026-04-03 09:00", "family"));
+        var moveResponse = await ApiCalls.Move(client, booked.Id, "2026-04-03 09:00", "family");
+        var moved = await ApiCalls.ReadSession(moveResponse);
 
         var before = await ApiCalls.GetTutorDaySheet(client, "T3", "2026-04-02");
         var after = await ApiCalls.GetTutorDaySheet(client, "T3", "2026-04-03");

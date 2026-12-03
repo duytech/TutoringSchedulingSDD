@@ -99,7 +99,7 @@ public sealed class CreateSessionHandler(
             return new ConflictError(conflicts);
         }
 
-        sessionRepository.Add(new Session
+        var session = new Session
         {
             Id = sessionId,
             TutorId = tutor.Id,
@@ -115,8 +115,9 @@ public sealed class CreateSessionHandler(
                     Status = AttendeeStatus.Booked,
                 })
                 .ToList(),
-        });
-        bookingChangeRepository.AddChanges(new BookingChange
+        };
+        sessionRepository.Add(session);
+        var createdChange = new BookingChange
         {
             Id = Guid.CreateVersion7(),
             SessionId = sessionId,
@@ -124,7 +125,8 @@ public sealed class CreateSessionHandler(
             ChangedAt = now,
             ChangedBy = CancelledBy.Centre,
             AfterCutoff = bookingPolicy.IsAfterCutoff(now, startsUtc),
-        });
+        };
+        bookingChangeRepository.AddChanges(createdChange);
 
         try
         {
