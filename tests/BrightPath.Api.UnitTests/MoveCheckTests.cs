@@ -1,3 +1,4 @@
+using BrightPath.Api.UnitTests.Infrastructure;
 using BrightPath.Common;
 using BrightPath.Domain;
 using BrightPath.Infrastructure.Seed;
@@ -8,10 +9,7 @@ public sealed class MoveCheckTests
 {
     private static readonly BookingPolicy Policy = TestPolicy.Create();
     private static readonly DateTimeOffset PinnedNow = DateTimeOffset.Parse("2026-03-06T10:00:00+07:00");
-    private static readonly SeedPlan Plan = SeedPlanner.Plan(
-        SeedCsv.ReadTutors(Path.Combine(SeedCsv.Directory, "tutors.csv")),
-        SeedCsv.ReadLessons(Path.Combine(SeedCsv.Directory, "lessons_export.csv")),
-        Policy);
+    private static readonly SeedPlan Plan = SeedExport.LoadPlan(Policy);
 
     // Rows of the expected-results table in the phase 18 spec, each on the untouched export.
     [Theory]
@@ -40,7 +38,8 @@ public sealed class MoveCheckTests
         var (source, candidate) = Move("L028", "2026-03-07 17:00", null);
         var moved = source with { CancelledAt = PinnedNow };
 
-        var conflict = Assert.Single(MoveCheck.FindConflicts(moved, candidate, SameDay(candidate), PinnedNow, Policy));
+        var conflicts = MoveCheck.FindConflicts(moved, candidate, SameDay(candidate), PinnedNow, Policy);
+        var conflict = Assert.Single(conflicts);
 
         Assert.Equal(RuleCodes.AlreadyCancelled, conflict.Rule);
         Assert.Equal("The session was already cancelled at 2026-03-06 10:00.", conflict.Message);

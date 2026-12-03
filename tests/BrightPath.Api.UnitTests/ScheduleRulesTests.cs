@@ -1,3 +1,4 @@
+using BrightPath.Api.UnitTests.Infrastructure;
 using BrightPath.Common;
 using BrightPath.Domain;
 using BrightPath.Infrastructure.Seed;
@@ -11,10 +12,7 @@ public sealed class ScheduleRulesTests
     [Fact]
     public void Real_export_breaks_exactly_four_rules()
     {
-        var plan = SeedPlanner.Plan(
-            SeedCsv.ReadTutors(Path.Combine(SeedCsv.Directory, "tutors.csv")),
-            SeedCsv.ReadLessons(Path.Combine(SeedCsv.Directory, "lessons_export.csv")),
-            Policy);
+        var plan = SeedExport.LoadPlan(Policy);
         var tutors = plan.Tutors.ToDictionary(t => t.Id, t => t.Name);
         var students = plan.Students.ToDictionary(s => s.Id, s => s.Name);
         var sessions = plan.Sessions.Select(s => new RuleSession(
@@ -38,8 +36,8 @@ public sealed class ScheduleRulesTests
     [Fact]
     public void Two_sessions_in_one_room_at_once_break_room_overlap()
     {
-        var violation = Assert.Single(ScheduleRules.Check(
-            [Session("T1", "R1", "09:00", 60), Session("T2", "R1", "09:30", 60)], Policy));
+        var violations = ScheduleRules.Check([Session("T1", "R1", "09:00", 60), Session("T2", "R1", "09:30", 60)], Policy);
+        var violation = Assert.Single(violations);
         Assert.Equal(RuleCodes.RoomOverlap, violation.Rule);
         Assert.Equal("R1 holds two sessions at once: T1 at 09:00 and T2 at 09:30.", violation.Message);
     }
@@ -77,8 +75,8 @@ public sealed class ScheduleRulesTests
     [Fact]
     public void Touching_sessions_do_not_overlap()
     {
-        Assert.Empty(ScheduleRules.Check(
-            [Session("T1", "R1", "09:00", 60), Session("T1", "R1", "10:00", 60)], Policy));
+        var violations = ScheduleRules.Check([Session("T1", "R1", "09:00", 60), Session("T1", "R1", "10:00", 60)], Policy);
+        Assert.Empty(violations);
     }
 
     [Theory]
@@ -96,7 +94,8 @@ public sealed class ScheduleRulesTests
     [Fact]
     public void Outside_hours_message_shows_the_session_and_opening_hours()
     {
-        var violation = Assert.Single(ScheduleRules.Check([Session("T1", "R1", "08:30", 60, Booked("A"))], Policy));
+        var session = Session("T1", "R1", "08:30", 60, Booked("A"));
+        var violation = Assert.Single(ScheduleRules.Check([session], Policy));
 
         Assert.Equal(RuleCodes.OutsideHours, violation.Rule);
         Assert.Equal("A in R1 with T1 runs 08:30–09:30, outside opening hours 09:00–21:30.", violation.Message);
@@ -152,12 +151,10 @@ public sealed class ScheduleRulesTests
     public void A_no_show_still_holds_the_students_slot()
     {
         var student = Booked("A");
-        var violation = Assert.Single(ScheduleRules.Check(
-            [
-                Session("T1", "R1", "09:00", 60, student with { Status = AttendeeStatus.NoShow }),
-                Session("T2", "R2", "09:30", 60, student),
-            ],
-            Policy));
+        var noShowSession = Session("T1", "R1", "09:00", 60, student with { Status = AttendeeStatus.NoShow });
+        var bookedSession = Session("T2", "R2", "09:30", 60, student);
+        var violations = ScheduleRules.Check([noShowSession, bookedSession], Policy);
+        var violation = Assert.Single(violations);
         Assert.Equal(RuleCodes.StudentOverlap, violation.Rule);
     }
 
@@ -165,12 +162,10 @@ public sealed class ScheduleRulesTests
     public void A_cancelled_attendee_frees_the_students_slot()
     {
         var student = Booked("A");
-        Assert.Empty(ScheduleRules.Check(
-            [
-                Session("T1", "R1", "09:00", 60, student with { Status = AttendeeStatus.Cancelled }),
-                Session("T2", "R2", "09:30", 60, student),
-            ],
-            Policy));
+        var cancelledSession = Session("T1", "R1", "09:00", 60, student with { Status = AttendeeStatus.Cancelled });
+        var bookedSession = Session("T2", "R2", "09:30", 60, student);
+        var violations = ScheduleRules.Check([cancelledSession, bookedSession], Policy);
+        Assert.Empty(violations);
     }
 
     [Fact]
@@ -178,21 +173,25 @@ public sealed class ScheduleRulesTests
     {
         // On a Monday, before opening, with three attendees, and overlapping another cancelled session.
         var broken = OnMonday(Session("T1", "R1", "08:00", 60, Booked("A"), Booked("B"), Booked("C")));
-        Assert.Empty(ScheduleRules.Check(
-            [broken with { IsCancelled = true }, broken with { Id = Guid.NewGuid(), IsCancelled = true }], Policy));
+        var cancelled = broken with { IsCancelled = true };
+        var cancelledCopy = broken with { Id = Guid.NewGuid(), IsCancelled = true };
+        var violations = ScheduleRules.Check([cancelled, cancelledCopy], Policy);
+        Assert.Empty(violations);
     }
 
     [Fact]
     public void A_monday_session_breaks_closed_day()
     {
-        var violation = Assert.Single(ScheduleRules.Check([OnMonday(Session("T3", "R3", "10:00", 60))], Policy));
+        var monday = OnMonday(Session("T3", "R3", "10:00", 60));
+        var violation = Assert.Single(ScheduleRules.Check([monday], Policy));
         Assert.Equal(RuleCodes.ClosedDay, violation.Rule);
     }
 
     [Fact]
     public void Closed_day_message_names_the_day()
     {
-        var violation = Assert.Single(ScheduleRules.Check([OnMonday(Session("T3", "R3", "10:00", 60, Booked("A")))], Policy));
+        var monday = OnMonday(Session("T3", "R3", "10:00", 60, Booked("A")));
+        var violation = Assert.Single(ScheduleRules.Check([monday], Policy));
         Assert.Equal("A in R3 with T3 at 10:00 on Monday 2026-03-09; the centre is closed on Mondays.", violation.Message);
     }
 

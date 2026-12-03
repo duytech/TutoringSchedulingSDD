@@ -53,18 +53,11 @@ public sealed class CancelAttendeeHandler(
         }
 
         var now = timeProvider.GetUtcNow();
-        var decision = CancelCheck.Decide(
-            new CancelSession(
-                session.Id,
-                session.StartsAt,
-                session.Attendees
-                    .Select(a => new CancelAttendee(
-                        a.Id, a.Student.Name, a.Status, a.CancelledAt, a.CancelledBy, a.SourceLessonId))
-                    .ToList()),
-            attendeeId,
-            request.CancelledBy!,
-            now,
-            bookingPolicy);
+        var cancelAttendees = session.Attendees
+            .Select(a => new CancelAttendee(a.Id, a.Student.Name, a.Status, a.CancelledAt, a.CancelledBy, a.SourceLessonId))
+            .ToList();
+        var cancelSession = new CancelSession(session.Id, session.StartsAt, cancelAttendees);
+        var decision = CancelCheck.Decide(cancelSession, attendeeId, request.CancelledBy!, now, bookingPolicy);
         if (decision.Conflicts.Count > 0)
         {
             return new ConflictError(decision.Conflicts);

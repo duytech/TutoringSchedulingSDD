@@ -71,14 +71,16 @@ public sealed class CancelAttendeeTests(BrightPathApiFactory brightPathApiFactor
     public async Task Cancelling_twice_is_a_409()
     {
         var client = _moved.CreateClient();
-        var booked = await ApiCalls.ReadSession(await ApiCalls.Book(
-            client, "T3", "R3", "2026-03-25 12:00", 60, await brightPathApiFactory.GetStudentId("Do Van Kien")));
+        var studentId = await brightPathApiFactory.GetStudentId("Do Van Kien");
+        var bookResponse = await ApiCalls.Book(client, "T3", "R3", "2026-03-25 12:00", 60, studentId);
+        var booked = await ApiCalls.ReadSession(bookResponse);
         await ApiCalls.Cancel(client, booked.Id, booked.Attendees[0].Id, "family");
 
         var again = await ApiCalls.Cancel(client, booked.Id, booked.Attendees[0].Id, "family");
 
         Assert.Equal(HttpStatusCode.Conflict, again.StatusCode);
-        Assert.Equal(RuleCodes.AlreadyCancelled, Assert.Single(await ApiCalls.ReadConflicts(again)).Rule);
+        var conflicts = await ApiCalls.ReadConflicts(again);
+        Assert.Equal(RuleCodes.AlreadyCancelled, Assert.Single(conflicts).Rule);
     }
 
     [Fact]
@@ -91,7 +93,8 @@ public sealed class CancelAttendeeTests(BrightPathApiFactory brightPathApiFactor
         var response = await ApiCalls.Cancel(client, session, attendee, "family");
 
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
-        Assert.Equal(RuleCodes.AlreadyStarted, Assert.Single(await ApiCalls.ReadConflicts(response)).Rule);
+        var conflicts = await ApiCalls.ReadConflicts(response);
+        Assert.Equal(RuleCodes.AlreadyStarted, Assert.Single(conflicts).Rule);
     }
 
     [Fact]

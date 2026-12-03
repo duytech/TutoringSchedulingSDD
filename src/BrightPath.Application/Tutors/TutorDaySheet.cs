@@ -59,6 +59,13 @@ public static class TutorDaySheet
         var movedTo = s.MovedToSessionId is { } to && moveTargets?.GetValueOrDefault(to) is { } target
             ? target with { StartsAt = DateTimeUtils.ToLocal(policy.Zone, target.StartsAt) }
             : null;
+        var attendeeViews = s.Attendees
+            .OrderBy(a => a.LessonId is null).ThenBy(a => a.LessonId, StringComparer.Ordinal).ThenBy(a => a.StudentName, StringComparer.Ordinal)
+            .Select(a => new SessionAttendeeView(
+                a.Id, a.StudentId, a.StudentName, a.LessonId, a.Status,
+                DateTimeUtils.ToLocal(policy.Zone, a.CancelledAt), a.CancelledBy, a.Chargeable,
+                a.HasLegacyViolation, a.Note))
+            .ToList();
 
         return new SessionView(
             s.Id,
@@ -71,13 +78,7 @@ public static class TutorDaySheet
             s.MovedToSessionId,
             movedTo,
             s.HasLegacyViolation,
-            s.Attendees
-                .OrderBy(a => a.LessonId is null).ThenBy(a => a.LessonId, StringComparer.Ordinal).ThenBy(a => a.StudentName, StringComparer.Ordinal)
-                .Select(a => new SessionAttendeeView(
-                    a.Id, a.StudentId, a.StudentName, a.LessonId, a.Status,
-                    DateTimeUtils.ToLocal(policy.Zone, a.CancelledAt), a.CancelledBy, a.Chargeable,
-                    a.HasLegacyViolation, a.Note))
-                .ToList(),
+            attendeeViews,
             changeViews);
     }
 }

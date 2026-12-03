@@ -1,3 +1,4 @@
+using BrightPath.Api.UnitTests.Infrastructure;
 using BrightPath.Common;
 using BrightPath.Domain;
 using BrightPath.Infrastructure.Seed;
@@ -8,10 +9,7 @@ public sealed class BookingCheckTests
 {
     private static readonly BookingPolicy Policy = TestPolicy.Create();
     private static readonly DateTimeOffset PinnedNow = DateTimeOffset.Parse("2026-03-06T10:00:00+07:00");
-    private static readonly SeedPlan Plan = SeedPlanner.Plan(
-        SeedCsv.ReadTutors(Path.Combine(SeedCsv.Directory, "tutors.csv")),
-        SeedCsv.ReadLessons(Path.Combine(SeedCsv.Directory, "lessons_export.csv")),
-        Policy);
+    private static readonly SeedPlan Plan = SeedExport.LoadPlan(Policy);
 
     // The rows of the expected-results table in the phase 11 spec, checked on the real export.
     [Theory]
@@ -53,7 +51,8 @@ public sealed class BookingCheckTests
     {
         var candidate = Candidate("T1", "R4", "2026-03-06 14:30", 60, "Do Van Kien");
 
-        var load = Assert.Single(BookingCheck.FindConflicts(candidate, SameDay(candidate), PinnedNow, Policy));
+        var conflicts = BookingCheck.FindConflicts(candidate, SameDay(candidate), PinnedNow, Policy);
+        var load = Assert.Single(conflicts);
 
         Assert.Equal(8, load.SessionIds.Count);
         Assert.Equal("T1 Ngoc Anh has 8 sessions on 2026-03-06; the limit is 6.", load.Message);
@@ -77,7 +76,9 @@ public sealed class BookingCheckTests
         var first = Candidate("T2", "R4", "2026-03-07 13:00", 60, "Vu Ha My");
         var again = first with { Id = Guid.NewGuid() };
 
-        Assert.Empty(BookingCheck.FindConflicts(again, [.. SameDay(first), first with { IsCancelled = true }], PinnedNow, Policy));
+        var cancelledFirst = first with { IsCancelled = true };
+        var conflicts = BookingCheck.FindConflicts(again, [.. SameDay(first), cancelledFirst], PinnedNow, Policy);
+        Assert.Empty(conflicts);
     }
 
     [Fact]
@@ -86,7 +87,8 @@ public sealed class BookingCheckTests
         // L018 and L019 end at 10:00, so touching them is fine too.
         var candidate = Candidate("T2", "R4", "2026-03-06 10:00", 60, "Vu Ha My");
 
-        Assert.Empty(BookingCheck.FindConflicts(candidate, SameDay(candidate), PinnedNow, Policy));
+        var conflicts = BookingCheck.FindConflicts(candidate, SameDay(candidate), PinnedNow, Policy);
+        Assert.Empty(conflicts);
     }
 
     [Fact]

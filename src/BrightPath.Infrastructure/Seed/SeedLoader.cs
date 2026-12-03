@@ -18,10 +18,9 @@ public static class SeedLoader
             return;
         }
 
-        var plan = SeedPlanner.Plan(
-            SeedCsv.ReadTutors(Path.Combine(SeedCsv.Directory, "tutors.csv")),
-            SeedCsv.ReadLessons(Path.Combine(SeedCsv.Directory, "lessons_export.csv")),
-            policy);
+        var tutorRows = SeedCsv.ReadTutors(Path.Combine(SeedCsv.Directory, "tutors.csv"));
+        var lessonRows = SeedCsv.ReadLessons(Path.Combine(SeedCsv.Directory, "lessons_export.csv"));
+        var plan = SeedPlanner.Plan(tutorRows, lessonRows, policy);
 
         db.Tutors.AddRange(plan.Tutors);
         db.Students.AddRange(plan.Students);

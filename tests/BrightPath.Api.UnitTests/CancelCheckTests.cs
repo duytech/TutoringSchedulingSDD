@@ -1,3 +1,4 @@
+using BrightPath.Api.UnitTests.Infrastructure;
 using BrightPath.Domain;
 using BrightPath.Infrastructure.Seed;
 
@@ -8,10 +9,7 @@ public sealed class CancelCheckTests
     private static readonly BookingPolicy Policy = TestPolicy.Create();
     private static readonly DateTimeOffset PinnedNow = DateTimeOffset.Parse("2026-03-06T10:00:00+07:00");
     private static readonly DateTimeOffset Start = DateTimeOffset.Parse("2026-03-24T14:00:00+07:00");
-    private static readonly SeedPlan Plan = SeedPlanner.Plan(
-        SeedCsv.ReadTutors(Path.Combine(SeedCsv.Directory, "tutors.csv")),
-        SeedCsv.ReadLessons(Path.Combine(SeedCsv.Directory, "lessons_export.csv")),
-        Policy);
+    private static readonly SeedPlan Plan = SeedExport.LoadPlan(Policy);
 
     // Rows of the expected-results table in the phase 13 spec, checked on the real export.
     [Theory]
@@ -120,14 +118,11 @@ public sealed class CancelCheckTests
     {
         var session = Plan.Sessions.Single(s => s.Attendees.Any(a => a.SourceLessonId == lessonId));
         var names = Plan.Students.ToDictionary(s => s.Id, s => s.Name);
-        return (
-            new CancelSession(
-                session.Id,
-                session.StartsAt,
-                session.Attendees
-                    .Select(a => new CancelAttendee(
-                        a.Id, names[a.StudentId], a.Status, a.CancelledAt, a.CancelledBy, a.SourceLessonId))
-                    .ToList()),
-            session.Attendees.Single(a => a.SourceLessonId == lessonId).Id);
+        var cancelAttendees = session.Attendees
+            .Select(a => new CancelAttendee(a.Id, names[a.StudentId], a.Status, a.CancelledAt, a.CancelledBy, a.SourceLessonId))
+            .ToList();
+        var cancelSession = new CancelSession(session.Id, session.StartsAt, cancelAttendees);
+        var attendeeId = session.Attendees.Single(a => a.SourceLessonId == lessonId).Id;
+        return (cancelSession, attendeeId);
     }
 }

@@ -96,21 +96,25 @@ internal sealed class InMemoryBooking : ITutorRepository, IRoomRepository, IStud
         return Task.CompletedTask;
     }
 
-    private GetSessionResponse ToGetSessionResponse(Session session) => new(
-        session.Id,
-        session.TutorId,
-        Tutors.Single(t => t.Id == session.TutorId).Name,
-        session.RoomId,
-        session.StartsAt,
-        session.EndsAt,
-        session.CancelledAt,
-        session.MovedToSessionId,
-        session.LegacyViolation,
-        session.Attendees
+    private GetSessionResponse ToGetSessionResponse(Session session)
+    {
+        var attendees = session.Attendees
             .Select(a => new GetSessionResponse.Attendee(
                 a.Id, a.StudentId, Students.Single(st => st.Id == a.StudentId).Name, a.SourceLessonId, a.Status,
                 a.CancelledAt, a.CancelledBy, a.Chargeable, a.LegacyViolation, a.Note))
-            .ToList());
+            .ToList();
+        return new GetSessionResponse(
+            session.Id,
+            session.TutorId,
+            Tutors.Single(t => t.Id == session.TutorId).Name,
+            session.RoomId,
+            session.StartsAt,
+            session.EndsAt,
+            session.CancelledAt,
+            session.MovedToSessionId,
+            session.LegacyViolation,
+            attendees);
+    }
 
     private sealed class Transaction(InMemoryBooking store) : ITransaction
     {

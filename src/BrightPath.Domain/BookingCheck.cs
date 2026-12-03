@@ -22,12 +22,13 @@ public static class BookingCheck
             var message =
                 $"The session starts at {DateTimeUtils.FormatLocalDateTime(policy.Zone, ruleSession.StartsAt)}, " +
                 $"before now ({DateTimeUtils.FormatLocalDateTime(policy.Zone, now)}).";
-            conflicts.Add(new ScheduleViolation(
+            var inThePastConflict = new ScheduleViolation(
                 RuleCodes.InThePast,
                 DateTimeUtils.GetLocalDate(policy.Zone, ruleSession.StartsAt),
                 [ruleSession.Id],
                 [],
-                message));
+                message);
+            conflicts.Add(inThePastConflict);
         }
 
         // The day as it would be with the booking: an older copy of the rule session is replaced, not counted twice.

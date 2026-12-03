@@ -13,28 +13,51 @@ internal sealed record SeedExport(
     IReadOnlyList<GetDaySessionsByTutorResponse> ForTutorDay,
     IReadOnlyList<BookingChange> Changes)
 {
+    /// <summary>The real export planned by <see cref="SeedPlanner"/>, as the seed loader plans it.</summary>
+    public static SeedPlan LoadPlan(BookingPolicy policy)
+    {
+        var tutorRows = SeedCsv.ReadTutors(Path.Combine(SeedCsv.Directory, "tutors.csv"));
+        var lessonRows = SeedCsv.ReadLessons(Path.Combine(SeedCsv.Directory, "lessons_export.csv"));
+        return SeedPlanner.Plan(tutorRows, lessonRows, policy);
+    }
+
     public static SeedExport Load(BookingPolicy policy)
     {
-        var plan = SeedPlanner.Plan(
-            SeedCsv.ReadTutors(Path.Combine(SeedCsv.Directory, "tutors.csv")),
-            SeedCsv.ReadLessons(Path.Combine(SeedCsv.Directory, "lessons_export.csv")),
-            policy);
+        var plan = LoadPlan(policy);
         var tutors = plan.Tutors.ToDictionary(t => t.Id, t => t.Name);
         var students = plan.Students.ToDictionary(s => s.Id, s => s.Name);
-        var forDaySessions = plan.Sessions.Select(s => new GetDaySessionsResponse(
-            s.Id, s.TutorId, tutors[s.TutorId], s.RoomId, s.StartsAt, s.EndsAt, s.CancelledAt, s.MovedToSessionId,
-            s.LegacyViolation,
-            s.Attendees.Select(a => new GetDaySessionsResponse.Attendee(
-                a.Id, a.StudentId, students[a.StudentId], a.SourceLessonId, a.Status, a.CancelledAt, a.CancelledBy,
-                a.Chargeable, a.LegacyViolation, a.Note)).ToList())).ToList();
-        var forTutorDay = plan.Sessions.Select(s => new GetDaySessionsByTutorResponse(
-            s.Id, s.TutorId, tutors[s.TutorId], s.RoomId, s.StartsAt, s.EndsAt, s.CancelledAt, s.MovedToSessionId,
-            s.LegacyViolation,
-            s.Attendees.Select(a => new GetDaySessionsByTutorResponse.Attendee(
-                a.Id, a.StudentId, students[a.StudentId], a.SourceLessonId, a.Status, a.CancelledAt, a.CancelledBy,
-                a.Chargeable, a.LegacyViolation, a.Note)).ToList())).ToList();
+        var forDaySessions = plan.Sessions.Select(session => ToDayResponse(session, tutors, students)).ToList();
+        var forTutorDay = plan.Sessions.Select(session => ToTutorDayResponse(session, tutors, students)).ToList();
 
         return new SeedExport(plan.Tutors, forDaySessions, forTutorDay, plan.Changes);
+    }
+
+    private static GetDaySessionsResponse ToDayResponse(
+        Session session, Dictionary<string, string> tutors, Dictionary<Guid, string> students)
+    {
+        var attendees = session.Attendees
+            .Select(a => new GetDaySessionsResponse.Attendee(
+                a.Id, a.StudentId, students[a.StudentId], a.SourceLessonId, a.Status, a.CancelledAt, a.CancelledBy,
+                a.Chargeable, a.LegacyViolation, a.Note))
+            .ToList();
+        return new GetDaySessionsResponse(
+            session.Id, session.TutorId, tutors[session.TutorId], session.RoomId, session.StartsAt, session.EndsAt,
+            session.CancelledAt, session.MovedToSessionId,
+            session.LegacyViolation, attendees);
+    }
+
+    private static GetDaySessionsByTutorResponse ToTutorDayResponse(
+        Session session, Dictionary<string, string> tutors, Dictionary<Guid, string> students)
+    {
+        var attendees = session.Attendees
+            .Select(a => new GetDaySessionsByTutorResponse.Attendee(
+                a.Id, a.StudentId, students[a.StudentId], a.SourceLessonId, a.Status, a.CancelledAt, a.CancelledBy,
+                a.Chargeable, a.LegacyViolation, a.Note))
+            .ToList();
+        return new GetDaySessionsByTutorResponse(
+            session.Id, session.TutorId, tutors[session.TutorId], session.RoomId, session.StartsAt, session.EndsAt,
+            session.CancelledAt, session.MovedToSessionId,
+            session.LegacyViolation, attendees);
     }
 
     /// <summary>The sessions starting on the local date, as the reader's GetDaySessionsAsync loads them.</summary>
