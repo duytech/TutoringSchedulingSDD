@@ -11,6 +11,7 @@ internal sealed class RoomConfiguration : IEntityTypeConfiguration<Room>
         builder.HasKey(r => r.Id);
 
         // Reference data: the centre has six identical rooms (DECISIONS Q4).
-        builder.HasData(Enumerable.Range(1, 6).Select(n => new Room { Id = $"R{n}" }));
+        var rooms = Enumerable.Range(1, 6).Select(n => new Room { Id = $"R{n}" });
+        builder.HasData(rooms);
     }
 }

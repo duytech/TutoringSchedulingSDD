@@ -19,6 +19,7 @@ public sealed class GetViolationsHandler(ISessionRepository sessionRepository, B
         }
 
         var ruleSessions = await sessionRepository.ListActiveBetweenAsync(from, to, ct);
-        return new ViolationReport(ScheduleRules.Check(ruleSessions, bookingPolicy));
+        var violations = ScheduleRules.Check(ruleSessions, bookingPolicy);
+        return new ViolationReport(violations);
     }
 }

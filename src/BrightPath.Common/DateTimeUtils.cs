@@ -12,11 +12,17 @@ public static class DateTimeUtils
         return new DateTimeOffset(local, zone.GetUtcOffset(local)).ToUniversalTime();
     }
 
-    public static DateOnly GetLocalDate(TimeZoneInfo zone, DateTimeOffset instant) =>
-        DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(instant, zone).DateTime);
+    public static DateOnly GetLocalDate(TimeZoneInfo zone, DateTimeOffset instant)
+    {
+        var local = TimeZoneInfo.ConvertTime(instant, zone);
+        return DateOnly.FromDateTime(local.DateTime);
+    }
 
-    public static TimeOnly GetLocalTime(TimeZoneInfo zone, DateTimeOffset instant) =>
-        TimeOnly.FromDateTime(TimeZoneInfo.ConvertTime(instant, zone).DateTime);
+    public static TimeOnly GetLocalTime(TimeZoneInfo zone, DateTimeOffset instant)
+    {
+        var local = TimeZoneInfo.ConvertTime(instant, zone);
+        return TimeOnly.FromDateTime(local.DateTime);
+    }
 
     /// <summary>The instant with the zone's offset, for showing in the API (+07:00, not UTC).</summary>
     public static DateTimeOffset ToLocal(TimeZoneInfo zone, DateTimeOffset instant) =>

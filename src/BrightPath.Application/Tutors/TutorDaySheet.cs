@@ -38,12 +38,14 @@ public static class TutorDaySheet
             .ToList();
 
         var cutoff = policy.GetCutoff(date);
+        var localNow = DateTimeUtils.ToLocal(policy.Zone, now);
+        var localCutoff = DateTimeUtils.ToLocal(policy.Zone, cutoff);
         return new TutorDaySheetView(
             tutor.Id,
             tutor.Name,
             date,
-            DateTimeUtils.ToLocal(policy.Zone, now),
-            DateTimeUtils.ToLocal(policy.Zone, cutoff),
+            localNow,
+            localCutoff,
             now >= cutoff,
             sessionViews);
     }
@@ -61,20 +63,26 @@ public static class TutorDaySheet
             : null;
         var attendeeViews = s.Attendees
             .OrderBy(a => a.LessonId is null).ThenBy(a => a.LessonId, StringComparer.Ordinal).ThenBy(a => a.StudentName, StringComparer.Ordinal)
-            .Select(a => new SessionAttendeeView(
-                a.Id, a.StudentId, a.StudentName, a.LessonId, a.Status,
-                DateTimeUtils.ToLocal(policy.Zone, a.CancelledAt), a.CancelledBy, a.Chargeable,
-                a.HasLegacyViolation, a.Note))
+            .Select(a =>
+            {
+                var cancelledAt = DateTimeUtils.ToLocal(policy.Zone, a.CancelledAt);
+                return new SessionAttendeeView(
+                    a.Id, a.StudentId, a.StudentName, a.LessonId, a.Status, cancelledAt, a.CancelledBy, a.Chargeable,
+                    a.HasLegacyViolation, a.Note);
+            })
             .ToList();
 
+        var startsAt = DateTimeUtils.ToLocal(policy.Zone, s.StartsAt);
+        var endsAt = DateTimeUtils.ToLocal(policy.Zone, s.EndsAt);
+        var cancelledAt = DateTimeUtils.ToLocal(policy.Zone, s.CancelledAt);
         return new SessionView(
             s.Id,
             s.TutorId,
             s.TutorName,
             s.RoomId,
-            DateTimeUtils.ToLocal(policy.Zone, s.StartsAt),
-            DateTimeUtils.ToLocal(policy.Zone, s.EndsAt),
-            DateTimeUtils.ToLocal(policy.Zone, s.CancelledAt),
+            startsAt,
+            endsAt,
+            cancelledAt,
             s.MovedToSessionId,
             movedTo,
             s.HasLegacyViolation,

@@ -48,8 +48,10 @@ public static class BookingChangeViews
         changes
             // The last attendee's cancel and the session's share a time: the student goes first, then the session.
             .OrderBy(c => c.ChangedAt).ThenBy(c => c.AttendeeId is null)
-            .Select(c => new BookingChangeView(
-                c.Kind, c.AttendeeId, DateTimeUtils.ToLocal(policy.Zone, c.ChangedAt), c.ChangedBy, c.AfterCutoff,
-                c.Note))
+            .Select(c =>
+            {
+                var changedAt = DateTimeUtils.ToLocal(policy.Zone, c.ChangedAt);
+                return new BookingChangeView(c.Kind, c.AttendeeId, changedAt, c.ChangedBy, c.AfterCutoff, c.Note);
+            })
             .ToList();
 }

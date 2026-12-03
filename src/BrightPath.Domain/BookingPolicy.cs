@@ -19,8 +19,11 @@ public sealed class BookingPolicy(BookingPolicyOptions bookingPolicyOptions)
         DateTimeUtils.ConvertLocalToUtc(Zone, lessonDate.AddDays(-1), bookingPolicyOptions.CutoffLocalTime);
 
     /// <summary>True when the change is at or after the cut-off for the lesson's date.</summary>
-    public bool IsAfterCutoff(DateTimeOffset changedAt, DateTimeOffset sessionStartsAt) =>
-        changedAt >= GetCutoff(DateTimeUtils.GetLocalDate(Zone, sessionStartsAt));
+    public bool IsAfterCutoff(DateTimeOffset changedAt, DateTimeOffset sessionStartsAt)
+    {
+        var lessonDate = DateTimeUtils.GetLocalDate(Zone, sessionStartsAt);
+        return changedAt >= GetCutoff(lessonDate);
+    }
 
     /// <summary>Only a family cancellation inside the late window is charged (Q2).</summary>
     public bool IsChargeable(string? cancelledBy, DateTimeOffset cancelledAt, DateTimeOffset sessionStartsAt) =>

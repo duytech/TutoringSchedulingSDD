@@ -36,20 +36,26 @@ public static class DaySessions
             : null;
         var attendeeViews = s.Attendees
             .OrderBy(a => a.LessonId is null).ThenBy(a => a.LessonId, StringComparer.Ordinal).ThenBy(a => a.StudentName, StringComparer.Ordinal)
-            .Select(a => new SessionAttendeeView(
-                a.Id, a.StudentId, a.StudentName, a.LessonId, a.Status,
-                DateTimeUtils.ToLocal(policy.Zone, a.CancelledAt), a.CancelledBy, a.Chargeable,
-                a.HasLegacyViolation, a.Note))
+            .Select(a =>
+            {
+                var cancelledAt = DateTimeUtils.ToLocal(policy.Zone, a.CancelledAt);
+                return new SessionAttendeeView(
+                    a.Id, a.StudentId, a.StudentName, a.LessonId, a.Status, cancelledAt, a.CancelledBy, a.Chargeable,
+                    a.HasLegacyViolation, a.Note);
+            })
             .ToList();
 
+        var startsAt = DateTimeUtils.ToLocal(policy.Zone, s.StartsAt);
+        var endsAt = DateTimeUtils.ToLocal(policy.Zone, s.EndsAt);
+        var cancelledAt = DateTimeUtils.ToLocal(policy.Zone, s.CancelledAt);
         return new SessionView(
             s.Id,
             s.TutorId,
             s.TutorName,
             s.RoomId,
-            DateTimeUtils.ToLocal(policy.Zone, s.StartsAt),
-            DateTimeUtils.ToLocal(policy.Zone, s.EndsAt),
-            DateTimeUtils.ToLocal(policy.Zone, s.CancelledAt),
+            startsAt,
+            endsAt,
+            cancelledAt,
             s.MovedToSessionId,
             movedTo,
             s.HasLegacyViolation,

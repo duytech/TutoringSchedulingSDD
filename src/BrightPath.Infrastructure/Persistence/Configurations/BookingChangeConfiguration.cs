@@ -10,7 +10,8 @@ internal sealed class BookingChangeConfiguration : IEntityTypeConfiguration<Book
     {
         builder.ToTable(t =>
         {
-            t.HasCheckConstraint("ck_booking_changes_kind", SqlList.BuildInClause("kind", ChangeKind.All));
+            var kindInClause = SqlList.BuildInClause("kind", ChangeKind.All);
+            t.HasCheckConstraint("ck_booking_changes_kind", kindInClause);
             t.HasCheckConstraint(
                 "ck_booking_changes_changed_by",
                 $"changed_by IS NULL OR {SqlList.BuildInClause("changed_by", CancelledBy.All)}");

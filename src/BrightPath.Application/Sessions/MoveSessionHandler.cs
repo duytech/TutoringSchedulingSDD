@@ -80,10 +80,11 @@ public sealed class MoveSessionHandler(
         var newDuration = request.DurationMin ?? (int)(old.EndsAt - old.StartsAt).TotalMinutes;
         if (MoveCheck.IsNoop(source, startsUtc, newRoomId, newDuration))
         {
-            return new ValidationError(new Dictionary<string, string[]>
+            var noopErrors = new Dictionary<string, string[]>
             {
                 ["startsAt"] = ["Nothing to move: same time, room and length."],
-            });
+            };
+            return new ValidationError(noopErrors);
         }
 
         var now = timeProvider.GetUtcNow();
@@ -169,7 +170,8 @@ public sealed class MoveSessionHandler(
         catch (SlotTakenException ex)
         {
             // Disposing the transaction rolls back the cancel too.
-            return new ConflictError([RaceConflict.Create(ex.Slot, candidate, date)]);
+            var raceConflict = RaceConflict.Create(ex.Slot, candidate, date);
+            return new ConflictError([raceConflict]);
         }
 
         var sessionView = await sessionViewLoader.LoadAsync(newId, ct);

@@ -35,20 +35,26 @@ public sealed class SessionViewLoader(ISessionReader sessionReader, IBookingChan
             : null;
         var attendeeViews = session.Attendees
             .OrderBy(a => a.LessonId is null).ThenBy(a => a.LessonId, StringComparer.Ordinal).ThenBy(a => a.StudentName, StringComparer.Ordinal)
-            .Select(a => new SessionAttendeeView(
-                a.Id, a.StudentId, a.StudentName, a.LessonId, a.Status,
-                DateTimeUtils.ToLocal(bookingPolicy.Zone, a.CancelledAt), a.CancelledBy, a.Chargeable,
-                a.HasLegacyViolation, a.Note))
+            .Select(a =>
+            {
+                var cancelledAt = DateTimeUtils.ToLocal(bookingPolicy.Zone, a.CancelledAt);
+                return new SessionAttendeeView(
+                    a.Id, a.StudentId, a.StudentName, a.LessonId, a.Status, cancelledAt, a.CancelledBy, a.Chargeable,
+                    a.HasLegacyViolation, a.Note);
+            })
             .ToList();
 
+        var startsAt = DateTimeUtils.ToLocal(bookingPolicy.Zone, session.StartsAt);
+        var endsAt = DateTimeUtils.ToLocal(bookingPolicy.Zone, session.EndsAt);
+        var cancelledAt = DateTimeUtils.ToLocal(bookingPolicy.Zone, session.CancelledAt);
         return new SessionView(
             session.Id,
             session.TutorId,
             session.TutorName,
             session.RoomId,
-            DateTimeUtils.ToLocal(bookingPolicy.Zone, session.StartsAt),
-            DateTimeUtils.ToLocal(bookingPolicy.Zone, session.EndsAt),
-            DateTimeUtils.ToLocal(bookingPolicy.Zone, session.CancelledAt),
+            startsAt,
+            endsAt,
+            cancelledAt,
             session.MovedToSessionId,
             movedTo,
             session.HasLegacyViolation,
