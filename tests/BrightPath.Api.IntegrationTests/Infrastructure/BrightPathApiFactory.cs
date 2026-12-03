@@ -73,8 +73,9 @@ public sealed class BrightPathApiFactory : WebApplicationFactory<Program>, IAsyn
     /// <summary>Read the same way the app reads it, so the password in user-secrets is used.</summary>
     private static string ReadBaseConnectionString()
     {
+        var appSettingsPath = Path.Combine(FindApiDirectory(), "appsettings.Development.json");
         var config = new ConfigurationBuilder()
-            .AddJsonFile(Path.Combine(FindApiDirectory(), "appsettings.Development.json"), optional: true)
+            .AddJsonFile(appSettingsPath, optional: true)
             .AddUserSecrets<Program>(optional: true)
             .AddEnvironmentVariables()
             .Build();

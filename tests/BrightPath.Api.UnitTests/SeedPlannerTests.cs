@@ -104,7 +104,8 @@ public sealed class BookingPolicyTests
     [InlineData(null)]
     public void Only_a_family_cancellation_is_chargeable(string? cancelledBy)
     {
-        Assert.False(Policy.IsChargeable(cancelledBy, Friday2pm.AddHours(-1), Friday2pm));
+        var isChargeable = Policy.IsChargeable(cancelledBy, Friday2pm.AddHours(-1), Friday2pm);
+        Assert.False(isChargeable);
     }
 
     [Theory]

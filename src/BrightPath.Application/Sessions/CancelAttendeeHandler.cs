@@ -67,7 +67,7 @@ public sealed class CancelAttendeeHandler(
         attendee.CancelledAt = now;
         attendee.CancelledBy = request.CancelledBy;
         attendee.Chargeable = decision.Chargeable;
-        bookingChangeRepository.AddChanges(new BookingChange
+        var attendeeCancelledChange = new BookingChange
         {
             Id = Guid.CreateVersion7(),
             SessionId = sessionId,
@@ -77,13 +77,14 @@ public sealed class CancelAttendeeHandler(
             ChangedBy = request.CancelledBy,
             AfterCutoff = decision.IsAfterCutoff,
             Note = request.Note,
-        });
+        };
+        bookingChangeRepository.AddChanges(attendeeCancelledChange);
 
         if (decision.IsSessionCancelled)
         {
             // The last one out cancels the session, with a change of its own so the tutor sees the slot is gone.
             session.CancelledAt = now;
-            bookingChangeRepository.AddChanges(new BookingChange
+            var sessionCancelledChange = new BookingChange
             {
                 Id = Guid.CreateVersion7(),
                 SessionId = sessionId,
@@ -91,7 +92,8 @@ public sealed class CancelAttendeeHandler(
                 ChangedAt = now,
                 ChangedBy = request.CancelledBy,
                 AfterCutoff = decision.IsAfterCutoff,
-            });
+            };
+            bookingChangeRepository.AddChanges(sessionCancelledChange);
         }
 
         await unitOfWork.SaveChangesAsync(ct);

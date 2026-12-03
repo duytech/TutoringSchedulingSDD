@@ -23,7 +23,8 @@ public sealed class CancelAttendeeTests(BrightPathApiFactory brightPathApiFactor
     {
         var client = _moved.CreateClient();
         var chau = await brightPathApiFactory.GetStudentId("Le Minh Chau");
-        var booked = await ApiCalls.ReadSession(await ApiCalls.Book(client, "T1", "R1", "2026-03-24 10:30", 60, chau));
+        var bookResponse = await ApiCalls.Book(client, "T1", "R1", "2026-03-24 10:30", 60, chau);
+        var booked = await ApiCalls.ReadSession(bookResponse);
 
         var response = await ApiCalls.Cancel(client, booked.Id, booked.Attendees[0].Id, "family", "flu");
 
@@ -50,9 +51,10 @@ public sealed class CancelAttendeeTests(BrightPathApiFactory brightPathApiFactor
     public async Task The_last_of_a_pair_to_cancel_cancels_the_session()
     {
         var client = _moved.CreateClient();
-        var pair = await ApiCalls.ReadSession(await ApiCalls.Book(
-            client, "T2", "R2", "2026-03-25 10:00", 60,
-            await brightPathApiFactory.GetStudentId("Vu Ha My"), await brightPathApiFactory.GetStudentId("Tran Bao Long")));
+        var vuHaMyId = await brightPathApiFactory.GetStudentId("Vu Ha My");
+        var tranBaoLongId = await brightPathApiFactory.GetStudentId("Tran Bao Long");
+        var bookResponse = await ApiCalls.Book(client, "T2", "R2", "2026-03-25 10:00", 60, vuHaMyId, tranBaoLongId);
+        var pair = await ApiCalls.ReadSession(bookResponse);
 
         var first = await ApiCalls.ReadSession(
             await ApiCalls.Cancel(client, pair.Id, pair.Attendees[0].Id, "centre"));
@@ -124,9 +126,10 @@ public sealed class CancelAttendeeTests(BrightPathApiFactory brightPathApiFactor
     public async Task Two_cancels_of_a_pair_at_the_same_moment_still_cancel_the_session()
     {
         var client = _moved.CreateClient();
-        var pair = await ApiCalls.ReadSession(await ApiCalls.Book(
-            client, "T1", "R4", "2026-03-25 14:00", 60,
-            await brightPathApiFactory.GetStudentId("Bui An Nhien"), await brightPathApiFactory.GetStudentId("Nguyen Thi Ha")));
+        var buiAnNhienId = await brightPathApiFactory.GetStudentId("Bui An Nhien");
+        var nguyenThiHaId = await brightPathApiFactory.GetStudentId("Nguyen Thi Ha");
+        var bookResponse = await ApiCalls.Book(client, "T1", "R4", "2026-03-25 14:00", 60, buiAnNhienId, nguyenThiHaId);
+        var pair = await ApiCalls.ReadSession(bookResponse);
 
         // The other receptionist cancels the first student, holding the session row the API locks.
         await using var other = brightPathApiFactory.OpenDb();
