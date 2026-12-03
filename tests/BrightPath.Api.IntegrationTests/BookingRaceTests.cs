@@ -62,10 +62,12 @@ public sealed class BookingRaceTests(BrightPathApiFactory brightPathApiFactory)
         // The other receptionist takes the 6th slot, holding the same lock the API takes.
         await using var other = brightPathApiFactory.OpenDb();
         await using var transaction = await other.Database.BeginTransactionAsync();
-        var key = BookingLocks.BuildTutorDayLockKey("T2", new DateOnly(2026, 3, 17));
+        var raceDate = new DateOnly(2026, 3, 17);
+        var key = BookingLocks.BuildTutorDayLockKey("T2", raceDate);
         FormattableString advisoryLockSql = $"SELECT pg_advisory_xact_lock(hashtextextended({key}, 0))";
         await other.Database.ExecuteSqlAsync(advisoryLockSql);
-        other.Sessions.Add(NewSession("T2", "R2", "2026-03-17 16:30"));
+        var sixthSession = NewSession("T2", "R2", "2026-03-17 16:30");
+        other.Sessions.Add(sixthSession);
         await other.SaveChangesAsync();
 
         var ours = ApiCalls.Book(_client, "T2", "R3", "2026-03-17 18:00", 60, my);

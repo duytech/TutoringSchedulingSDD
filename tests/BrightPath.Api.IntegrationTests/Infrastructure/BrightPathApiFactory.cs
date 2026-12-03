@@ -57,11 +57,14 @@ public sealed class BrightPathApiFactory : WebApplicationFactory<Program>, IAsyn
     }
 
     /// <summary>A context of its own on the test database, outside the API. The race tests hold transactions with it.</summary>
-    public BrightPathDbContext OpenDb() =>
-        new(new DbContextOptionsBuilder<BrightPathDbContext>()
+    public BrightPathDbContext OpenDb()
+    {
+        var options = new DbContextOptionsBuilder<BrightPathDbContext>()
             .UseNpgsql(ConnectionString)
             .UseSnakeCaseNamingConvention()
-            .Options);
+            .Options;
+        return new BrightPathDbContext(options);
+    }
 
     public async Task<Guid> GetStudentId(string name)
     {

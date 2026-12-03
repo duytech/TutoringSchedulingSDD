@@ -16,8 +16,10 @@ internal sealed record SeedExport(
     /// <summary>The real export planned by <see cref="SeedPlanner"/>, as the seed loader plans it.</summary>
     public static SeedPlan LoadPlan(BookingPolicy policy)
     {
-        var tutorRows = SeedCsv.ReadTutors(Path.Combine(SeedCsv.Directory, "tutors.csv"));
-        var lessonRows = SeedCsv.ReadLessons(Path.Combine(SeedCsv.Directory, "lessons_export.csv"));
+        var tutorsPath = Path.Combine(SeedCsv.Directory, "tutors.csv");
+        var lessonsPath = Path.Combine(SeedCsv.Directory, "lessons_export.csv");
+        var tutorRows = SeedCsv.ReadTutors(tutorsPath);
+        var lessonRows = SeedCsv.ReadLessons(lessonsPath);
         return SeedPlanner.Plan(tutorRows, lessonRows, policy);
     }
 

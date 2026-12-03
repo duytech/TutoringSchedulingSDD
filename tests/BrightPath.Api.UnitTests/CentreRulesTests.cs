@@ -20,7 +20,9 @@ public sealed class CentreRulesTests
     [Fact]
     public void A_room_holds_one_lesson_at_a_time_whoever_is_teaching()
     {
-        var rules = FindBrokenRules(Lesson("T1", "R1", Friday, "09:00", 60), Lesson("T2", "R1", Friday, "09:30", 60));
+        var firstLesson = Lesson("T1", "R1", Friday, "09:00", 60);
+        var secondLesson = Lesson("T2", "R1", Friday, "09:30", 60);
+        var rules = FindBrokenRules(firstLesson, secondLesson);
         Assert.Contains(RuleCodes.RoomOverlap, rules);
     }
 
@@ -28,7 +30,9 @@ public sealed class CentreRulesTests
     [Fact]
     public void Back_to_back_lessons_can_share_a_room()
     {
-        var rules = FindBrokenRules(Lesson("T1", "R1", Friday, "09:00", 90), Lesson("T2", "R1", Friday, "10:30", 60));
+        var firstLesson = Lesson("T1", "R1", Friday, "09:00", 90);
+        var secondLesson = Lesson("T2", "R1", Friday, "10:30", 60);
+        var rules = FindBrokenRules(firstLesson, secondLesson);
         Assert.Empty(rules);
     }
 
@@ -36,14 +40,18 @@ public sealed class CentreRulesTests
     [Fact]
     public void A_tutor_can_only_be_in_one_room_at_a_time()
     {
-        var rules = FindBrokenRules(Lesson("T1", "R1", Friday, "09:00", 60), Lesson("T1", "R2", Friday, "09:00", 60));
+        var firstLesson = Lesson("T1", "R1", Friday, "09:00", 60);
+        var secondLesson = Lesson("T1", "R2", Friday, "09:00", 60);
+        var rules = FindBrokenRules(firstLesson, secondLesson);
         Assert.Contains(RuleCodes.TutorOverlap, rules);
     }
 
     [Fact]
     public void Different_tutors_can_teach_in_different_rooms_at_the_same_time()
     {
-        var rules = FindBrokenRules(Lesson("T1", "R1", Friday, "09:00", 60), Lesson("T2", "R2", Friday, "09:00", 60));
+        var firstLesson = Lesson("T1", "R1", Friday, "09:00", 60);
+        var secondLesson = Lesson("T2", "R2", Friday, "09:00", 60);
+        var rules = FindBrokenRules(firstLesson, secondLesson);
         Assert.Empty(rules);
     }
 
@@ -52,8 +60,9 @@ public sealed class CentreRulesTests
     public void A_student_cannot_be_booked_into_two_places_at_once()
     {
         var student = Student("Le Minh Chau");
-        var rules = FindBrokenRules(
-            Lesson("T3", "R3", Friday, "09:00", 60, student), Lesson("T2", "R2", Friday, "09:30", 60, student));
+        var firstLesson = Lesson("T3", "R3", Friday, "09:00", 60, student);
+        var secondLesson = Lesson("T2", "R2", Friday, "09:30", 60, student);
+        var rules = FindBrokenRules(firstLesson, secondLesson);
         Assert.Contains(RuleCodes.StudentOverlap, rules);
     }
 
@@ -61,8 +70,9 @@ public sealed class CentreRulesTests
     public void A_student_can_have_two_lessons_in_a_day_at_different_times()
     {
         var student = Student("Le Minh Chau");
-        var rules = FindBrokenRules(
-            Lesson("T3", "R3", Friday, "09:00", 60, student), Lesson("T2", "R2", Friday, "14:00", 60, student));
+        var firstLesson = Lesson("T3", "R3", Friday, "09:00", 60, student);
+        var secondLesson = Lesson("T2", "R2", Friday, "14:00", 60, student);
+        var rules = FindBrokenRules(firstLesson, secondLesson);
         Assert.Empty(rules);
     }
 
@@ -70,7 +80,8 @@ public sealed class CentreRulesTests
     [Fact]
     public void An_exam_pair_shares_one_tutor_room_and_slot()
     {
-        var rules = FindBrokenRules(Lesson("T1", "R1", Friday, "11:00", 90, Student("A"), Student("B")));
+        var examPair = Lesson("T1", "R1", Friday, "11:00", 90, Student("A"), Student("B"));
+        var rules = FindBrokenRules(examPair);
         Assert.Empty(rules);
     }
 
@@ -80,21 +91,26 @@ public sealed class CentreRulesTests
     [InlineData(7, true)]
     public void A_tutor_may_have_at_most_six_bookings_a_day(int bookings, bool isBroken)
     {
-        var rules = FindBrokenRules([.. TutorDay("T1", "R1", Friday, bookings)]);
+        var tutorDay = TutorDay("T1", "R1", Friday, bookings);
+        var rules = FindBrokenRules([.. tutorDay]);
         Assert.Equal(isBroken, rules.Contains(RuleCodes.TutorLoad));
     }
 
     [Fact]
     public void The_tutor_limit_is_per_day()
     {
-        var rules = FindBrokenRules([.. TutorDay("T1", "R1", Friday, 6), .. TutorDay("T1", "R1", Saturday, 6)]);
+        var friday = TutorDay("T1", "R1", Friday, 6);
+        var saturday = TutorDay("T1", "R1", Saturday, 6);
+        var rules = FindBrokenRules([.. friday, .. saturday]);
         Assert.Empty(rules);
     }
 
     [Fact]
     public void The_tutor_limit_is_per_tutor()
     {
-        var rules = FindBrokenRules([.. TutorDay("T1", "R1", Friday, 6), .. TutorDay("T2", "R2", Friday, 6)]);
+        var firstTutorDay = TutorDay("T1", "R1", Friday, 6);
+        var secondTutorDay = TutorDay("T2", "R2", Friday, 6);
+        var rules = FindBrokenRules([.. firstTutorDay, .. secondTutorDay]);
         Assert.Empty(rules);
     }
 
@@ -109,7 +125,8 @@ public sealed class CentreRulesTests
     [InlineData("2026-03-09", true)] // Monday
     public void The_centre_teaches_tuesday_to_sunday(string date, bool isBroken)
     {
-        var rules = FindBrokenRules(Lesson("T1", "R1", date, "10:00", 60));
+        var lesson = Lesson("T1", "R1", date, "10:00", 60);
+        var rules = FindBrokenRules(lesson);
         Assert.Equal(isBroken, rules.Contains(RuleCodes.ClosedDay));
     }
 
@@ -120,7 +137,8 @@ public sealed class CentreRulesTests
     [InlineData("22:00", true)] // night
     public void Lessons_run_from_mid_morning_to_mid_evening(string start, bool isBroken)
     {
-        var rules = FindBrokenRules(Lesson("T1", "R1", Friday, start, 60));
+        var lesson = Lesson("T1", "R1", Friday, start, 60);
+        var rules = FindBrokenRules(lesson);
         Assert.Equal(isBroken, rules.Contains(RuleCodes.OutsideHours));
     }
 
@@ -129,7 +147,8 @@ public sealed class CentreRulesTests
     public void Cancelling_frees_the_room_and_the_slot()
     {
         var cancelled = Lesson("T1", "R1", Friday, "09:00", 60) with { IsCancelled = true };
-        var rules = FindBrokenRules(cancelled, Lesson("T2", "R1", Friday, "09:00", 60));
+        var sameSlotLesson = Lesson("T2", "R1", Friday, "09:00", 60);
+        var rules = FindBrokenRules(cancelled, sameSlotLesson);
         Assert.Empty(rules);
     }
 
@@ -138,9 +157,10 @@ public sealed class CentreRulesTests
     {
         var student = Student("Le Minh Chau");
         var cancelledStudent = student with { Status = AttendeeStatus.Cancelled };
-        var rules = FindBrokenRules(
-            Lesson("T1", "R1", Friday, "09:00", 60, cancelledStudent, Student("B")),
-            Lesson("T2", "R2", Friday, "09:00", 60, student));
+        var otherStudent = Student("B");
+        var firstLesson = Lesson("T1", "R1", Friday, "09:00", 60, cancelledStudent, otherStudent);
+        var secondLesson = Lesson("T2", "R2", Friday, "09:00", 60, student);
+        var rules = FindBrokenRules(firstLesson, secondLesson);
         Assert.Empty(rules);
     }
 
@@ -150,8 +170,9 @@ public sealed class CentreRulesTests
     {
         var student = Student("Le Minh Chau");
         var noShow = student with { Status = AttendeeStatus.NoShow };
-        var rules = FindBrokenRules(
-            Lesson("T1", "R1", Friday, "09:00", 60, noShow), Lesson("T2", "R2", Friday, "09:00", 60, student));
+        var firstLesson = Lesson("T1", "R1", Friday, "09:00", 60, noShow);
+        var secondLesson = Lesson("T2", "R2", Friday, "09:00", 60, student);
+        var rules = FindBrokenRules(firstLesson, secondLesson);
         Assert.Contains(RuleCodes.StudentOverlap, rules);
     }
 
@@ -159,8 +180,9 @@ public sealed class CentreRulesTests
     public void A_no_show_keeps_the_room()
     {
         var noShow = Student("A") with { Status = AttendeeStatus.NoShow };
-        var rules = FindBrokenRules(
-            Lesson("T1", "R1", Friday, "09:00", 60, noShow), Lesson("T2", "R1", Friday, "09:00", 60));
+        var firstLesson = Lesson("T1", "R1", Friday, "09:00", 60, noShow);
+        var secondLesson = Lesson("T2", "R1", Friday, "09:00", 60);
+        var rules = FindBrokenRules(firstLesson, secondLesson);
         Assert.Contains(RuleCodes.RoomOverlap, rules);
     }
 
@@ -198,14 +220,16 @@ public sealed class CentreRulesTests
     {
         var sessions = TutorDay("T1", "R1", Friday, 6);
         sessions[0] = sessions[0] with { Attendees = [Student("A"), Student("B")] };
-        Assert.Empty(FindBrokenRules([.. sessions]));
+        var rules = FindBrokenRules([.. sessions]);
+        Assert.Empty(rules);
     }
 
     // Q7: an exam pair is at most two students.
     [Fact]
     public void An_exam_pair_is_at_most_two_students()
     {
-        var rules = FindBrokenRules(Lesson("T1", "R1", Friday, "11:00", 90, Student("A"), Student("B"), Student("C")));
+        var threeStudentLesson = Lesson("T1", "R1", Friday, "11:00", 90, Student("A"), Student("B"), Student("C"));
+        var rules = FindBrokenRules(threeStudentLesson);
         Assert.Contains(RuleCodes.TooManyAttendees, rules);
     }
 

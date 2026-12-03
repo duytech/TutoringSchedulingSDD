@@ -33,7 +33,8 @@ public sealed class DaySessionsTests
     [Fact]
     public void A_family_cancellation_after_the_cutoff_is_shown_with_its_change()
     {
-        var day = Export(new DateOnly(2026, 3, 3));
+        var date = new DateOnly(2026, 3, 3);
+        var day = Export(date);
         var l005 = SessionOf(day, "L005");
 
         Assert.NotNull(l005.CancelledAt);
@@ -51,7 +52,8 @@ public sealed class DaySessionsTests
     [Fact]
     public void The_exam_pair_is_one_session_and_the_later_overlap_is_flagged()
     {
-        var day = Export(new DateOnly(2026, 3, 4));
+        var date = new DateOnly(2026, 3, 4);
+        var day = Export(date);
 
         var pair = SessionOf(day, "L009");
         Assert.Equal(["L009", "L010"], pair.Attendees.Select(a => a.LessonId));
@@ -60,13 +62,15 @@ public sealed class DaySessionsTests
         var l008 = SessionOf(day, "L008");
         Assert.False(l008.HasLegacyViolation);
         Assert.True(Assert.Single(l008.Attendees).HasLegacyViolation);
-        Assert.False(Assert.Single(SessionOf(day, "L007").Attendees).HasLegacyViolation);
+        var l007 = SessionOf(day, "L007");
+        Assert.False(Assert.Single(l007.Attendees).HasLegacyViolation);
     }
 
     [Fact]
     public void A_tutor_overlap_flags_the_later_session()
     {
-        var day = Export(new DateOnly(2026, 3, 10));
+        var date = new DateOnly(2026, 3, 10);
+        var day = Export(date);
 
         // L034 clashes on the tutor, so the session is flagged. Its student is free, so the attendee is not.
         var l034 = SessionOf(day, "L034");
@@ -78,7 +82,8 @@ public sealed class DaySessionsTests
     [Fact]
     public void A_no_show_keeps_its_session_active()
     {
-        var day = Export(new DateOnly(2026, 3, 5));
+        var date = new DateOnly(2026, 3, 5);
+        var day = Export(date);
 
         var l015 = SessionOf(day, "L015");
         Assert.Null(l015.CancelledAt);
@@ -92,7 +97,8 @@ public sealed class DaySessionsTests
     [Fact]
     public void Times_are_local_not_utc()
     {
-        var views = Build(Session("R1", "09:00"));
+        var session = Session("R1", "09:00");
+        var views = Build(session);
         var view = Assert.Single(views);
 
         Assert.Equal(DateTimeOffset.Parse("2026-03-06T09:00:00+07:00"), view.StartsAt);
@@ -104,7 +110,10 @@ public sealed class DaySessionsTests
     [Fact]
     public void Sessions_at_the_same_time_sort_by_room()
     {
-        var day = Build(Session("R3", "09:00"), Session("R1", "09:00"), Session("R2", "08:00"));
+        var r3Session = Session("R3", "09:00");
+        var r1Session = Session("R1", "09:00");
+        var r2Session = Session("R2", "08:00");
+        var day = Build(r3Session, r1Session, r2Session);
 
         Assert.Equal(["R2", "R1", "R3"], day.Select(s => s.RoomId));
     }
@@ -112,7 +121,8 @@ public sealed class DaySessionsTests
     [Fact]
     public void An_empty_day_has_no_sessions()
     {
-        var day = Export(new DateOnly(2026, 3, 12));
+        var date = new DateOnly(2026, 3, 12);
+        var day = Export(date);
 
         Assert.Empty(day);
     }
@@ -130,7 +140,8 @@ public sealed class DaySessionsTests
     private static List<SessionView> Export(DateOnly date)
     {
         var export = SeedExport.Load(Policy);
-        return DaySessions.Build(export.GetDaySessionsOn(date, Policy), export.Changes, Policy);
+        var daySessions = export.GetDaySessionsOn(date, Policy);
+        return DaySessions.Build(daySessions, export.Changes, Policy);
     }
 
     private static List<SessionView> Build(params GetDaySessionsResponse[] sessions) =>

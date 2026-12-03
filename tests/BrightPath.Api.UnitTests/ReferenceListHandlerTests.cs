@@ -34,8 +34,7 @@ public sealed class ReferenceListHandlerTests
 
         var tutors = await new GetTutorsHandler(_store).HandleAsync(CancellationToken.None);
 
-        Assert.Equal(
-            [new TutorView("T1", "Ngoc Anh", "Maths"), new TutorView("T3", "Le Thu", "Physics")],
-            tutors);
+        TutorView[] expected = [new TutorView("T1", "Ngoc Anh", "Maths"), new TutorView("T3", "Le Thu", "Physics")];
+        Assert.Equal(expected, tutors);
     }
 }
