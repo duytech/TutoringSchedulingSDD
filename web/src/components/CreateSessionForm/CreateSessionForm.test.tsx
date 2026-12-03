@@ -46,7 +46,8 @@ describe('CreateSessionForm', () => {
     const user = userEvent.setup()
 
     await fillRowOne(user)
-    await user.click(screen.getByRole('button', { name: 'Book' }))
+    const bookButton = screen.getByRole('button', { name: 'Book' })
+    await user.click(bookButton)
 
     expect(lastRequest(seen, 'POST', '/api/sessions').body).toEqual({
       tutorId: 'T2',
@@ -65,7 +66,8 @@ describe('CreateSessionForm', () => {
 
     await user.selectOptions(screen.getByLabelText('Student'), 'Bui An Nhien')
     await user.selectOptions(screen.getByLabelText('Second student (exam pair)'), 'Do Van Kien')
-    await user.click(screen.getByRole('button', { name: 'Book' }))
+    const bookButton = screen.getByRole('button', { name: 'Book' })
+    await user.click(bookButton)
 
     expect(lastRequest(seen, 'POST', '/api/sessions').body).toMatchObject({ studentIds: ['student-1', 'student-2'] })
   })
@@ -88,7 +90,8 @@ describe('CreateSessionForm', () => {
     const user = userEvent.setup()
 
     await fillRowOne(user)
-    await user.click(screen.getByRole('button', { name: 'Book' }))
+    const bookButton = screen.getByRole('button', { name: 'Book' })
+    await user.click(bookButton)
 
     const conflictList = await screen.findByRole('list', { name: 'Conflicts' })
     const lines = within(conflictList).getAllByRole('listitem')
@@ -110,7 +113,8 @@ describe('CreateSessionForm', () => {
     const user = userEvent.setup()
 
     await user.selectOptions(screen.getByLabelText('Student'), 'Vu Ha My')
-    await user.click(screen.getByRole('button', { name: 'Book' }))
+    const bookButton = screen.getByRole('button', { name: 'Book' })
+    await user.click(bookButton)
 
     const studentError = await screen.findByText('Unknown student: 42.')
     expect(studentError).toBeInTheDocument()
@@ -128,7 +132,8 @@ describe('CreateSessionForm', () => {
     const user = userEvent.setup()
 
     await user.selectOptions(screen.getByLabelText('Student'), 'Vu Ha My')
-    await user.click(screen.getByRole('button', { name: 'Book' }))
+    const bookButton = screen.getByRole('button', { name: 'Book' })
+    await user.click(bookButton)
     expect(screen.getByRole('button', { name: 'Book' })).toBeDisabled()
 
     answer({ status: 201, body: aSession() })
@@ -141,7 +146,8 @@ describe('CreateSessionForm', () => {
     const user = userEvent.setup()
 
     await user.selectOptions(screen.getByLabelText('Student'), 'Vu Ha My')
-    await user.click(screen.getByRole('button', { name: 'Book' }))
+    const bookButton = screen.getByRole('button', { name: 'Book' })
+    await user.click(bookButton)
 
     const alert = await screen.findByRole('alert')
     expect(alert).toHaveTextContent('Cannot reach the API.')
@@ -152,7 +158,8 @@ describe('CreateSessionForm', () => {
     const seen = fakeFetch({})
     renderForm()
 
-    await userEvent.setup().click(screen.getByRole('button', { name: 'Book' }))
+    const bookButton = screen.getByRole('button', { name: 'Book' })
+    await userEvent.setup().click(bookButton)
 
     expect(seen).toEqual([])
   })

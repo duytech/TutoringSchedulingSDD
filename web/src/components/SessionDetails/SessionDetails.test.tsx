@@ -47,8 +47,10 @@ describe('SessionDetails', () => {
     renderDetails(aSession())
     const user = userEvent.setup()
 
-    await user.click(screen.getByRole('button', { name: 'Cancel Bui An Nhien' }))
-    await user.click(screen.getByRole('button', { name: 'Confirm cancel' }))
+    const cancelStudentButton = screen.getByRole('button', { name: 'Cancel Bui An Nhien' })
+    await user.click(cancelStudentButton)
+    const confirmCancelButton = screen.getByRole('button', { name: 'Confirm cancel' })
+    await user.click(confirmCancelButton)
 
     expect(seen).toEqual([])
   })
@@ -59,11 +61,13 @@ describe('SessionDetails', () => {
     const { onCancelled } = renderDetails(aSession())
     const user = userEvent.setup()
 
-    await user.click(screen.getByRole('button', { name: 'Cancel Bui An Nhien' }))
+    const cancelStudentButton = screen.getByRole('button', { name: 'Cancel Bui An Nhien' })
+    await user.click(cancelStudentButton)
     const cancelForm = screen.getByRole('form', { name: 'Cancel Bui An Nhien' })
     await user.selectOptions(within(cancelForm).getByLabelText('Cancelled by'), 'family')
     await user.type(within(cancelForm).getByLabelText('Note'), 'flu')
-    await user.click(screen.getByRole('button', { name: 'Confirm cancel' }))
+    const confirmCancelButton = screen.getByRole('button', { name: 'Confirm cancel' })
+    await user.click(confirmCancelButton)
 
     expect(lastRequest(seen, 'POST', CANCEL_URL).body).toEqual({ cancelledBy: 'family', note: 'flu' })
     expect(onCancelled).toHaveBeenCalledWith(cancelled, 'attendee-1')
@@ -74,9 +78,11 @@ describe('SessionDetails', () => {
     renderDetails(aSession())
     const user = userEvent.setup()
 
-    await user.click(screen.getByRole('button', { name: 'Cancel Bui An Nhien' }))
+    const cancelStudentButton = screen.getByRole('button', { name: 'Cancel Bui An Nhien' })
+    await user.click(cancelStudentButton)
     await user.selectOptions(screen.getByLabelText('Cancelled by'), 'centre')
-    await user.click(screen.getByRole('button', { name: 'Confirm cancel' }))
+    const confirmCancelButton = screen.getByRole('button', { name: 'Confirm cancel' })
+    await user.click(confirmCancelButton)
 
     const alert = await screen.findByRole('alert')
     expect(alert).toHaveTextContent('This session no longer exists.')

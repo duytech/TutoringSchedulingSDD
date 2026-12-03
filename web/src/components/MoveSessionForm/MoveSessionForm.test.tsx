@@ -51,7 +51,8 @@ describe('MoveSessionForm', () => {
     await user.selectOptions(screen.getByLabelText('Start'), '14:00')
     await user.selectOptions(screen.getByLabelText('Moved by'), 'family')
     await user.type(screen.getByLabelText('Note'), 'exam moved')
-    await user.click(screen.getByRole('button', { name: 'Move' }))
+    const moveButton = screen.getByRole('button', { name: 'Move' })
+    await user.click(moveButton)
 
     expect(lastRequest(seen, 'POST', '/api/sessions/l028/move').body).toEqual({
       startsAt: '2026-03-07T14:00:00+07:00',
@@ -69,7 +70,8 @@ describe('MoveSessionForm', () => {
     const user = userEvent.setup()
 
     await user.selectOptions(screen.getByLabelText('Start'), '14:00')
-    await user.click(screen.getByRole('button', { name: 'Move' }))
+    const moveButton = screen.getByRole('button', { name: 'Move' })
+    await user.click(moveButton)
 
     expect(seen).toEqual([])
   })
@@ -90,7 +92,8 @@ describe('MoveSessionForm', () => {
 
     await user.selectOptions(screen.getByLabelText('Start'), '14:00')
     await user.selectOptions(screen.getByLabelText('Moved by'), 'tutor')
-    await user.click(screen.getByRole('button', { name: 'Move' }))
+    const moveButton = screen.getByRole('button', { name: 'Move' })
+    await user.click(moveButton)
 
     const list = await screen.findByRole('list', { name: 'Conflicts' })
     expect(within(list).getByRole('listitem')).toHaveTextContent('Tutor loadT3 would have 7.')
