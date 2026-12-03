@@ -8,9 +8,8 @@ internal sealed class SessionRepository(BrightPathDbContext dbContext, BookingPo
 {
     public async Task<Session?> GetForUpdateAsync(Guid sessionId, CancellationToken ct)
     {
-        var session = await dbContext.Sessions
-            .FromSql($"SELECT * FROM sessions WHERE id = {sessionId} FOR UPDATE")
-            .SingleOrDefaultAsync(ct);
+        FormattableString sessionForUpdateSql = $"SELECT * FROM sessions WHERE id = {sessionId} FOR UPDATE";
+        var session = await dbContext.Sessions.FromSql(sessionForUpdateSql).SingleOrDefaultAsync(ct);
         if (session is null)
         {
             return null;

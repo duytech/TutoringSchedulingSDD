@@ -134,7 +134,8 @@ public sealed class CancelAttendeeTests(BrightPathApiFactory brightPathApiFactor
         // The other receptionist cancels the first student, holding the session row the API locks.
         await using var other = brightPathApiFactory.OpenDb();
         await using var transaction = await other.Database.BeginTransactionAsync();
-        await other.Sessions.FromSql($"SELECT * FROM sessions WHERE id = {pair.Id} FOR UPDATE").SingleAsync();
+        FormattableString sessionForUpdateSql = $"SELECT * FROM sessions WHERE id = {pair.Id} FOR UPDATE";
+        await other.Sessions.FromSql(sessionForUpdateSql).SingleAsync();
         var first = await other.Attendees.SingleAsync(a => a.Id == pair.Attendees[0].Id);
         first.Status = AttendeeStatus.Cancelled;
         first.CancelledAt = DateTimeOffset.Parse("2026-03-24T03:00:00Z");

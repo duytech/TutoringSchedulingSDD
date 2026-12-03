@@ -63,7 +63,8 @@ public sealed class BookingRaceTests(BrightPathApiFactory brightPathApiFactory)
         await using var other = brightPathApiFactory.OpenDb();
         await using var transaction = await other.Database.BeginTransactionAsync();
         var key = BookingLocks.BuildTutorDayLockKey("T2", new DateOnly(2026, 3, 17));
-        await other.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock(hashtextextended({key}, 0))");
+        FormattableString advisoryLockSql = $"SELECT pg_advisory_xact_lock(hashtextextended({key}, 0))";
+        await other.Database.ExecuteSqlAsync(advisoryLockSql);
         other.Sessions.Add(NewSession("T2", "R2", "2026-03-17 16:30"));
         await other.SaveChangesAsync();
 

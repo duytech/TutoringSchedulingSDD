@@ -128,7 +128,8 @@ public sealed class MoveSessionTests(BrightPathApiFactory brightPathApiFactory) 
         // The other receptionist cancels the session, holding the row the API locks.
         await using var other = brightPathApiFactory.OpenDb();
         await using var transaction = await other.Database.BeginTransactionAsync();
-        var session = await other.Sessions.FromSql($"SELECT * FROM sessions WHERE id = {booked.Id} FOR UPDATE").SingleAsync();
+        FormattableString sessionForUpdateSql = $"SELECT * FROM sessions WHERE id = {booked.Id} FOR UPDATE";
+        var session = await other.Sessions.FromSql(sessionForUpdateSql).SingleAsync();
         var attendee = await other.Attendees.SingleAsync(a => a.SessionId == booked.Id);
         var cancelledAt = DateTimeOffset.Parse("2026-03-24T03:00:00Z");
         session.CancelledAt = cancelledAt;
