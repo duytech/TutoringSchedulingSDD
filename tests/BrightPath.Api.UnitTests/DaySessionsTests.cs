@@ -141,16 +141,16 @@ public sealed class DaySessionsTests
     {
         var export = SeedExport.Load(Policy);
         var daySessions = export.GetDaySessionsOn(date, Policy);
-        return DaySessions.Build(daySessions, export.Changes, Policy);
+        return DaySessions.Build(daySessions, export.Changes, Policy.Zone);
     }
 
     private static List<SessionView> Build(params GetDaySessionsResponse[] sessions) =>
-        DaySessions.Build(sessions, [], Policy);
+        DaySessions.Build(sessions, [], Policy.Zone);
 
     /// <summary>A one-hour session for T1 on Friday 2026-03-06.</summary>
     private static GetDaySessionsResponse Session(string room, string start)
     {
-        var startsAt = DateTimeUtils.ConvertLocalToUtc(Policy.Zone, Friday, TimeOnly.Parse(start));
+        var startsAt = DateTimeUtils.ToDateTimeOffset(Policy.Zone, Friday, TimeOnly.Parse(start));
         return new GetDaySessionsResponse(
             Guid.NewGuid(), "T1", "T1", room, startsAt, startsAt.AddMinutes(60), CancelledAt: null,
             MovedToSessionId: null, HasLegacyViolation: false, Attendees: []);

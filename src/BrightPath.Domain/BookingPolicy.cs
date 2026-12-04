@@ -16,12 +16,12 @@ public sealed class BookingPolicy(BookingPolicyOptions bookingPolicyOptions)
     /// even when that day is a Monday (DECISIONS §1).
     /// </summary>
     public DateTimeOffset GetCutoff(DateOnly lessonDate) =>
-        DateTimeUtils.ConvertLocalToUtc(Zone, lessonDate.AddDays(-1), bookingPolicyOptions.CutoffLocalTime);
+        DateTimeUtils.ToDateTimeOffset(Zone, lessonDate.AddDays(-1), bookingPolicyOptions.CutoffLocalTime);
 
     /// <summary>True when the change is at or after the cut-off for the lesson's date.</summary>
     public bool IsAfterCutoff(DateTimeOffset changedAt, DateTimeOffset sessionStartsAt)
     {
-        var lessonDate = DateTimeUtils.GetLocalDate(Zone, sessionStartsAt);
+        var lessonDate = sessionStartsAt.GetDateOnly(Zone);
         return changedAt >= GetCutoff(lessonDate);
     }
 

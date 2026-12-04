@@ -44,13 +44,13 @@ public sealed record MovedToView(Guid Id, DateTimeOffset StartsAt, string RoomId
 /// <summary>A session's booking changes as every session view shows them, in local time.</summary>
 public static class BookingChangeViews
 {
-    public static List<BookingChangeView> From(IEnumerable<BookingChange> changes, BookingPolicy policy) =>
+    public static List<BookingChangeView> From(IEnumerable<BookingChange> changes, TimeZoneInfo zone) =>
         changes
             // The last attendee's cancel and the session's share a time: the student goes first, then the session.
             .OrderBy(c => c.ChangedAt).ThenBy(c => c.AttendeeId is null)
             .Select(c =>
             {
-                var changedAt = DateTimeUtils.ToLocal(policy.Zone, c.ChangedAt);
+                var changedAt = c.ChangedAt.ToTimeZone(zone);
                 return new BookingChangeView(c.Kind, c.AttendeeId, changedAt, c.ChangedBy, c.AfterCutoff, c.Note);
             })
             .ToList();

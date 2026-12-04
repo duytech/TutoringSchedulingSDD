@@ -61,14 +61,14 @@ public static class ScheduleRules
         var active = sessions
             .Where(s => !s.IsCancelled)
             .Select(s => s with { Attendees = s.Attendees.Where(a => a.Status != AttendeeStatus.Cancelled).ToList() })
-            .OrderBy(s => s.StartsAt).ThenBy(s => GetLowestLessonId(s), StringComparer.Ordinal)
+            .OrderBy(s => s.StartsAt).ThenBy(s => GetLowestLessonId(s.Attendees), StringComparer.Ordinal)
             .ToList();
 
         List<ScheduleViolation> violations =
         [
-            .. CheckRoomOverlaps(active, policy),
-            .. CheckTutorOverlaps(active, policy),
-            .. CheckStudentOverlaps(active, policy),
+            .. CheckRoomOverlaps(active, policy.Zone),
+            .. CheckTutorOverlaps(active, policy.Zone),
+            .. CheckStudentOverlaps(active, policy.Zone),
             .. CheckTutorLoad(active, policy),
             .. CheckClosedDays(active, policy),
             .. CheckOpeningHours(active, policy),
@@ -80,74 +80,111 @@ public static class ScheduleRules
             .ToList();
     }
 
-    private static IEnumerable<ScheduleViolation> CheckRoomOverlaps(List<RuleSession> sessions, BookingPolicy policy) =>
-        FindOverlappingPairs(sessions, s => s.RoomId).Select(p => CreateViolation(
-            RuleCodes.RoomOverlap,
-            [p.A, p.B],
-            $"{p.A.RoomId} holds two sessions at once: {p.A.TutorId} at {GetLocalStartTime(p.A, policy)} and {p.B.TutorId} at {GetLocalStartTime(p.B, policy)}.",
-            policy));
+    private static IEnumerable<ScheduleViolation> CheckRoomOverlaps(List<RuleSession> sessions, TimeZoneInfo zone)
+    {
+        var overlappingPairs = FindOverlappingPairs(sessions, session => session.RoomId);
+        var violations = overlappingPairs.Select(pair =>
+        {
+            var firstStartTime = pair.A.StartsAt.ToTimeString(zone);
+            var secondStartTime = pair.B.StartsAt.ToTimeString(zone);
+            var message = $"{pair.A.RoomId} holds two sessions at once: {pair.A.TutorId} at {firstStartTime} and {pair.B.TutorId} at {secondStartTime}.";
+            return CreateViolation(RuleCodes.RoomOverlap, [pair.A, pair.B], message, zone);
+        });
+        return violations;
+    }
 
-    private static IEnumerable<ScheduleViolation> CheckTutorOverlaps(List<RuleSession> sessions, BookingPolicy policy) =>
-        FindOverlappingPairs(sessions, s => s.TutorId).Select(p => CreateViolation(
-            RuleCodes.TutorOverlap,
-            [p.A, p.B],
-            (p.A.RoomId == p.B.RoomId, HasSameStart(p.A, p.B)) switch
-            {
-                (true, true) => $"{p.A.TutorId} {p.A.TutorName} has two sessions in {p.A.RoomId} at {GetLocalStartTime(p.A, policy)}.",
-                (true, false) => $"{p.A.TutorId} {p.A.TutorName} has two sessions in {p.A.RoomId}, at {GetLocalStartTime(p.A, policy)} and {GetLocalStartTime(p.B, policy)}.",
-                (false, true) => $"{p.A.TutorId} {p.A.TutorName} is in {p.A.RoomId} and {p.B.RoomId} at {GetLocalStartTime(p.A, policy)}.",
-                (false, false) => $"{p.A.TutorId} {p.A.TutorName} is in {p.A.RoomId} at {GetLocalStartTime(p.A, policy)} and in {p.B.RoomId} at {GetLocalStartTime(p.B, policy)}.",
-            },
-            policy));
+    private static IEnumerable<ScheduleViolation> CheckTutorOverlaps(List<RuleSession> sessions, TimeZoneInfo zone)
+    {
+        var overlappingPairs = FindOverlappingPairs(sessions, session => session.TutorId);
+        var violations = overlappingPairs.Select(pair =>
+        {
+            var message = BuildTutorOverlapMessage(pair.A, pair.B, zone);
+            return CreateViolation(RuleCodes.TutorOverlap, [pair.A, pair.B], message, zone);
+        });
+        return violations;
+    }
 
-    private static IEnumerable<ScheduleViolation> CheckStudentOverlaps(List<RuleSession> sessions, BookingPolicy policy) =>
-        sessions
-            .SelectMany(s => s.Attendees.Select(a => (Attendee: a, Session: s)))
-            .GroupBy(x => x.Attendee.StudentId)
-            .SelectMany(g => ListPairs(g.ToList()))
-            .Where(p => p.A.Session.Id != p.B.Session.Id && IsOverlapping(p.A.Session, p.B.Session))
-            .Select(p =>
-            {
-                var (a, b) = (p.A.Session, p.B.Session);
-                var where = HasSameStart(a, b)
-                    ? $"in {GetRoomAndTutorId(a.RoomId, a.TutorId)} and in {GetRoomAndTutorId(b.RoomId, b.TutorId)} at {GetLocalStartTime(a, policy)}"
-                    : $"in {GetRoomAndTutorId(a.RoomId, a.TutorId)} at {GetLocalStartTime(a, policy)} and in {GetRoomAndTutorId(b.RoomId, b.TutorId)} at {GetLocalStartTime(b, policy)}";
-                return CreateViolation(
-                    RuleCodes.StudentOverlap,
-                    [a, b],
-                    $"{p.A.Attendee.StudentName} is {where}.",
-                    policy,
-                    lessonIds: [p.A.Attendee.LessonId, p.B.Attendee.LessonId]);
-            });
+    private static string BuildTutorOverlapMessage(RuleSession first, RuleSession second, TimeZoneInfo zone)
+    {
+        var tutor = $"{first.TutorId} {first.TutorName}";
+        var firstStartTime = first.StartsAt.ToTimeString(zone);
+        var secondStartTime = second.StartsAt.ToTimeString(zone);
+        var isSameRoom = first.RoomId == second.RoomId;
+        var isSameStart = first.StartsAt == second.StartsAt;
+
+        return (isSameRoom, isSameStart) switch
+        {
+            (true, true) => $"{tutor} has two sessions in {first.RoomId} at {firstStartTime}.",
+            (true, false) => $"{tutor} has two sessions in {first.RoomId}, at {firstStartTime} and {secondStartTime}.",
+            (false, true) => $"{tutor} is in {first.RoomId} and {second.RoomId} at {firstStartTime}.",
+            (false, false) => $"{tutor} is in {first.RoomId} at {firstStartTime} and in {second.RoomId} at {secondStartTime}.",
+        };
+    }
+
+    private static IEnumerable<ScheduleViolation> CheckStudentOverlaps(List<RuleSession> sessions, TimeZoneInfo zone)
+    {
+        var attendances = sessions.SelectMany(session =>
+            session.Attendees.Select(attendee => (Attendee: attendee, Session: session)));
+        var attendancesByStudent = attendances.GroupBy(attendance => attendance.Attendee.StudentId);
+        var pairs = attendancesByStudent.SelectMany(group => ListPairs(group.ToList()));
+        var overlappingPairs = pairs.Where(pair =>
+            pair.A.Session.Id != pair.B.Session.Id && IsOverlapping(pair.A.Session, pair.B.Session));
+        var violations = overlappingPairs.Select(pair =>
+        {
+            var firstSession = pair.A.Session;
+            var secondSession = pair.B.Session;
+            var message = BuildStudentOverlapMessage(pair.A.Attendee.StudentName, firstSession, secondSession, zone);
+            return CreateViolation(
+                RuleCodes.StudentOverlap,
+                [firstSession, secondSession],
+                message,
+                zone,
+                lessonIds: [pair.A.Attendee.LessonId, pair.B.Attendee.LessonId]);
+        });
+        return violations;
+    }
+
+    private static string BuildStudentOverlapMessage(
+        string studentName, RuleSession first, RuleSession second, TimeZoneInfo zone)
+    {
+        var firstRoomAndTutor = $"{first.RoomId} with {first.TutorId}";
+        var secondRoomAndTutor = $"{second.RoomId} with {second.TutorId}";
+        var firstStartTime = first.StartsAt.ToTimeString(zone);
+        var secondStartTime = second.StartsAt.ToTimeString(zone);
+        var where = first.StartsAt == second.StartsAt
+            ? $"in {firstRoomAndTutor} and in {secondRoomAndTutor} at {firstStartTime}"
+            : $"in {firstRoomAndTutor} at {firstStartTime} and in {secondRoomAndTutor} at {secondStartTime}";
+        return $"{studentName} is {where}.";
+    }
 
     private static IEnumerable<ScheduleViolation> CheckTutorLoad(List<RuleSession> sessions, BookingPolicy policy)
     {
         var max = policy.Options.MaxSessionsPerTutorPerDay;
         return sessions
-            .GroupBy(s => (s.TutorId, Date: DateTimeUtils.GetLocalDate(policy.Zone, s.StartsAt)))
+            .GroupBy(s => (s.TutorId, Date: s.StartsAt.GetDateOnly(policy.Zone)))
             .Where(g => g.Count() > max)
             .Select(g => CreateViolation(
                 RuleCodes.TutorLoad,
                 g.ToList(),
-                $"{g.First().TutorId} {g.First().TutorName} has {g.Count()} sessions on {DateTimeUtils.FormatDate(g.Key.Date)}; the limit is {max}.",
-                policy));
+                $"{g.First().TutorId} {g.First().TutorName} has {g.Count()} sessions on {g.Key.Date.ToDateString()}; the limit is {max}.",
+                policy.Zone));
     }
 
     private static IEnumerable<ScheduleViolation> CheckClosedDays(List<RuleSession> sessions, BookingPolicy policy) =>
         sessions
             .Where(s =>
             {
-                var date = DateTimeUtils.GetLocalDate(policy.Zone, s.StartsAt);
+                var date = s.StartsAt.GetDateOnly(policy.Zone);
                 return policy.Options.ClosedDays.Contains(date.DayOfWeek);
             })
             .Select(s =>
             {
-                var date = DateTimeUtils.GetLocalDate(policy.Zone, s.StartsAt);
+                var date = s.StartsAt.GetDateOnly(policy.Zone);
                 return CreateViolation(
                     RuleCodes.ClosedDay,
                     [s],
-                    $"{GetStudentNames(s.Attendees)} in {GetRoomAndTutorId(s.RoomId, s.TutorId)} at {GetLocalStartTime(s, policy)} on {date.DayOfWeek} {DateTimeUtils.FormatDate(date)}; the centre is closed on {date.DayOfWeek}s.",
-                    policy);
+                    $"{GetStudentNames(s.Attendees)} in {s.RoomId} with {s.TutorId} at {s.StartsAt.ToTimeString(policy.Zone)} on {date.DayOfWeek} {date.ToDateString()}; the centre is closed on {date.DayOfWeek}s.",
+                    policy.Zone);
             });
 
     private static IEnumerable<ScheduleViolation> CheckOpeningHours(List<RuleSession> sessions, BookingPolicy policy)
@@ -155,16 +192,15 @@ public static class ScheduleRules
         var (opens, closes) = (policy.Options.OpensAt, policy.Options.ClosesAt);
         return sessions
             .Where(s =>
-                DateTimeUtils.GetLocalTime(policy.Zone, s.StartsAt) < opens
-                || DateTimeUtils.GetLocalTime(policy.Zone, s.EndsAt) > closes
-                || DateTimeUtils.GetLocalDate(policy.Zone, s.EndsAt) != DateTimeUtils.GetLocalDate(policy.Zone, s.StartsAt))
+                s.StartsAt.GetTimeOnly(policy.Zone) < opens
+                || s.EndsAt.GetTimeOnly(policy.Zone) > closes
+                || s.EndsAt.GetDateOnly(policy.Zone) != s.StartsAt.GetDateOnly(policy.Zone))
             .Select(s =>
             {
-                var localEndTime = DateTimeUtils.GetLocalTime(policy.Zone, s.EndsAt);
                 var message =
-                    $"{GetStudentNames(s.Attendees)} in {GetRoomAndTutorId(s.RoomId, s.TutorId)} runs {GetLocalStartTime(s, policy)}–{DateTimeUtils.FormatTime(localEndTime)}, " +
-                    $"outside opening hours {DateTimeUtils.FormatTime(opens)}–{DateTimeUtils.FormatTime(closes)}.";
-                return CreateViolation(RuleCodes.OutsideHours, [s], message, policy);
+                    $"{GetStudentNames(s.Attendees)} in {s.RoomId} with {s.TutorId} runs {s.StartsAt.ToTimeString(policy.Zone)}–{s.EndsAt.ToTimeString(policy.Zone)}, " +
+                    $"outside opening hours {opens.ToTimeString()}–{closes.ToTimeString()}.";
+                return CreateViolation(RuleCodes.OutsideHours, [s], message, policy.Zone);
             });
     }
 
@@ -176,8 +212,8 @@ public static class ScheduleRules
             .Select(s => CreateViolation(
                 RuleCodes.TooManyAttendees,
                 [s],
-                $"The session in {GetRoomAndTutorId(s.RoomId, s.TutorId)} at {GetLocalStartTime(s, policy)} has {s.Attendees.Count} attendees; the limit is {max}.",
-                policy));
+                $"The session in {s.RoomId} with {s.TutorId} at {s.StartsAt.ToTimeString(policy.Zone)} has {s.Attendees.Count} attendees; the limit is {max}.",
+                policy.Zone));
     }
 
     /// <summary>Lesson IDs default to every attendee of the given sessions, in session order.</summary>
@@ -185,10 +221,10 @@ public static class ScheduleRules
         string rule,
         List<RuleSession> sessions,
         string message,
-        BookingPolicy policy,
+        TimeZoneInfo zone,
         IEnumerable<string?>? lessonIds = null)
     {
-        var date = DateTimeUtils.GetLocalDate(policy.Zone, sessions[0].StartsAt);
+        var date = sessions[0].StartsAt.GetDateOnly(zone);
         var sessionIds = sessions.Select(s => s.Id).ToList();
         var attendeeLessonIds = sessions.SelectMany(s => s.Attendees.Select(a => a.LessonId).Order(StringComparer.Ordinal));
         var violationLessonIds = (lessonIds ?? attendeeLessonIds).OfType<string>().ToList();
@@ -198,31 +234,28 @@ public static class ScheduleRules
     // Half-open [start, end), the same as the tstzrange in the exclusion constraints.
     private static bool IsOverlapping(RuleSession first, RuleSession second) => first.StartsAt < second.EndsAt && second.StartsAt < first.EndsAt;
 
-    private static bool HasSameStart(RuleSession first, RuleSession second) => first.StartsAt == second.StartsAt;
-
     private static IEnumerable<(RuleSession A, RuleSession B)> FindOverlappingPairs(
-        List<RuleSession> sessions, Func<RuleSession, string> key) =>
-        sessions.GroupBy(key).SelectMany(g => ListPairs(g.ToList())).Where(p => IsOverlapping(p.A, p.B));
+        List<RuleSession> sessions, Func<RuleSession, string> key)
+    {
+        var sessionGroups = sessions.GroupBy(key);
+        var pairs = sessionGroups.SelectMany(group => ListPairs(group.ToList()));
+        var overlappingPairs = pairs.Where(pair => IsOverlapping(pair.A, pair.B));
+        return overlappingPairs;
+    }
 
     /// <summary>Every unordered pair, keeping the input order inside each pair.</summary>
     private static IEnumerable<(T A, T B)> ListPairs<T>(List<T> items) =>
-        items.SelectMany((a, i) => items.Skip(i + 1).Select(b => (a, b)));
+        items.SelectMany((first, index) =>
+        {
+            var itemsAfterFirst = items.Skip(index + 1);
+            var pairsWithFirst = itemsAfterFirst.Select(second => (first, second));
+            return pairsWithFirst;
+        });
 
-    /// <summary>The lowest lesson ID of the session's attendees (ordinal), or "" when none has one. A stable tie-breaker.</summary>
-    private static string GetLowestLessonId(RuleSession session) =>
-        session.Attendees.Select(attendee => attendee.LessonId).Where(lessonId => lessonId is not null).Order(StringComparer.Ordinal).FirstOrDefault() ?? "";
-
-    /// <summary>For example "R3 with T3".</summary>
-    private static string GetRoomAndTutorId(string roomId, string tutorId) => $"{roomId} with {tutorId}";
+    /// <summary>The lowest lesson ID of the attendees (ordinal), or "" when none has one. A stable tie-breaker.</summary>
+    private static string GetLowestLessonId(IEnumerable<RuleAttendee> attendees) =>
+        attendees.Select(attendee => attendee.LessonId).Where(lessonId => lessonId is not null).Order(StringComparer.Ordinal).FirstOrDefault() ?? "";
 
     /// <summary>For example "Le Minh Chau and Vu Ha My".</summary>
     private static string GetStudentNames(IEnumerable<RuleAttendee> attendees) => string.Join(" and ", attendees.Select(a => a.StudentName));
-
-
-
-    private static string GetLocalStartTime(RuleSession session, BookingPolicy policy)
-    {
-        var localStartTime = DateTimeUtils.GetLocalTime(policy.Zone, session.StartsAt);
-        return DateTimeUtils.FormatTime(localStartTime);
-    }
 }

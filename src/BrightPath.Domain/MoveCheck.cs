@@ -25,16 +25,16 @@ public static class MoveCheck
         if (hasStarted)
         {
             var message =
-                $"The session started at {DateTimeUtils.FormatLocalDateTime(policy.Zone, old.StartsAt)}, " +
-                $"before now ({DateTimeUtils.FormatLocalDateTime(policy.Zone, now)}).";
-            var alreadyStartedConflict = CreateOldConflict(old, RuleCodes.AlreadyStarted, message, policy);
+                $"The session started at {old.StartsAt.ToDateTimeString(policy.Zone)}, " +
+                $"before now ({now.ToDateTimeString(policy.Zone)}).";
+            var alreadyStartedConflict = CreateOldConflict(old, RuleCodes.AlreadyStarted, message, policy.Zone);
             conflicts.Add(alreadyStartedConflict);
         }
 
         if (old.CancelledAt is { } cancelledAt)
         {
-            var message = $"The session was already cancelled at {DateTimeUtils.FormatLocalDateTime(policy.Zone, cancelledAt)}.";
-            var alreadyCancelledConflict = CreateOldConflict(old, RuleCodes.AlreadyCancelled, message, policy);
+            var message = $"The session was already cancelled at {cancelledAt.ToDateTimeString(policy.Zone)}.";
+            var alreadyCancelledConflict = CreateOldConflict(old, RuleCodes.AlreadyCancelled, message, policy.Zone);
             conflicts.Add(alreadyCancelledConflict);
         }
 
@@ -52,17 +52,17 @@ public static class MoveCheck
 
     /// <summary>The notes on the two <c>moved</c> changes: "to …" on the old session, "from …" on the new one.</summary>
     public static (string OnOld, string OnNew) BuildNotes(
-        MoveSource old, DateTimeOffset newStartsAt, string newRoomId, string? note, BookingPolicy policy)
+        MoveSource old, DateTimeOffset newStartsAt, string newRoomId, string? note, TimeZoneInfo zone)
     {
         var suffix = string.IsNullOrWhiteSpace(note) ? "" : $"; {note}";
         return (
-            $"to {DateTimeUtils.FormatLocalDateTime(policy.Zone, newStartsAt)} in {newRoomId}{suffix}",
-            $"from {DateTimeUtils.FormatLocalDateTime(policy.Zone, old.StartsAt)} in {old.RoomId}{suffix}");
+            $"to {newStartsAt.ToDateTimeString(zone)} in {newRoomId}{suffix}",
+            $"from {old.StartsAt.ToDateTimeString(zone)} in {old.RoomId}{suffix}");
     }
 
-    private static ScheduleViolation CreateOldConflict(MoveSource old, string rule, string message, BookingPolicy policy)
+    private static ScheduleViolation CreateOldConflict(MoveSource old, string rule, string message, TimeZoneInfo zone)
     {
-        var oldDate = DateTimeUtils.GetLocalDate(policy.Zone, old.StartsAt);
+        var oldDate = old.StartsAt.GetDateOnly(zone);
         return new(rule, oldDate, [old.Id], old.LessonIds, message);
     }
 }

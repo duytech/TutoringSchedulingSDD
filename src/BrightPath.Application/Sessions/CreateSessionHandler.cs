@@ -79,7 +79,7 @@ public sealed class CreateSessionHandler(
         var now = timeProvider.GetUtcNow();
         var startsUtc = startsAt.ToUniversalTime();
         var endsUtc = startsUtc.AddMinutes(request.DurationMin!.Value);
-        var date = DateTimeUtils.GetLocalDate(bookingPolicy.Zone, startsUtc);
+        var date = startsUtc.GetDateOnly(bookingPolicy.Zone);
         var sessionId = Guid.CreateVersion7();
         var byId = foundStudents.ToDictionary(s => s.Id);
 

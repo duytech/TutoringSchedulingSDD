@@ -29,8 +29,8 @@ public static class CancelCheck
         if (hasStarted)
         {
             var message =
-                $"The session started at {DateTimeUtils.FormatLocalDateTime(policy.Zone, session.StartsAt)}, " +
-                $"before now ({DateTimeUtils.FormatLocalDateTime(policy.Zone, now)}).";
+                $"The session started at {session.StartsAt.ToDateTimeString(policy.Zone)}, " +
+                $"before now ({now.ToDateTimeString(policy.Zone)}).";
             var alreadyStartedConflict = Conflict(RuleCodes.AlreadyStarted, message);
             conflicts.Add(alreadyStartedConflict);
         }
@@ -38,7 +38,7 @@ public static class CancelCheck
         if (attendee.Status == AttendeeStatus.Cancelled)
         {
             var at = attendee.CancelledAt is { } cancelledAt
-                ? $" at {DateTimeUtils.FormatLocalDateTime(policy.Zone, cancelledAt)}"
+                ? $" at {cancelledAt.ToDateTimeString(policy.Zone)}"
                 : "";
             var by = attendee.CancelledBy is { } who ? $" by {who}" : "";
             var alreadyCancelledConflict =
@@ -59,7 +59,7 @@ public static class CancelCheck
         ScheduleViolation Conflict(string rule, string message)
         {
             string[] lessonIds = attendee.LessonId is { } lessonId ? [lessonId] : [];
-            var sessionDate = DateTimeUtils.GetLocalDate(policy.Zone, session.StartsAt);
+            var sessionDate = session.StartsAt.GetDateOnly(policy.Zone);
             return new(rule, sessionDate, [session.Id], lessonIds, message);
         }
     }

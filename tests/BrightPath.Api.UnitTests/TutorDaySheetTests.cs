@@ -106,14 +106,14 @@ public sealed class TutorDaySheetTests
     {
         var moveTargets = Seed.ForDaySessions.ToDictionary(s => s.Id, s => new MovedToView(s.Id, s.StartsAt, s.RoomId));
         var dates = Seed.ForDaySessions
-            .Select(s => DateTimeUtils.GetLocalDate(Policy.Zone, s.StartsAt))
+            .Select(s => s.StartsAt.GetDateOnly(Policy.Zone))
             .Distinct()
             .ToList();
 
         foreach (var date in dates)
         {
             var daySessions = Seed.GetDaySessionsOn(date, Policy);
-            var day = DaySessions.Build(daySessions, Seed.Changes, Policy, moveTargets);
+            var day = DaySessions.Build(daySessions, Seed.Changes, Policy.Zone, moveTargets);
             foreach (var tutor in Seed.Tutors)
             {
                 var tutorDay = Seed.GetTutorDayOn(tutor.Id, date, Policy);

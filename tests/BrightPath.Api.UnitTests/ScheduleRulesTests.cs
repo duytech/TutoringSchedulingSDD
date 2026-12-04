@@ -255,7 +255,7 @@ public sealed class ScheduleRulesTests
     {
         var friday = new DateOnly(2026, 3, 6);
         var startTime = TimeOnly.Parse(start);
-        var startsAt = DateTimeUtils.ConvertLocalToUtc(Policy.Zone, friday, startTime);
+        var startsAt = DateTimeUtils.ToDateTimeOffset(Policy.Zone, friday, startTime);
         RuleAttendee[] sessionAttendees = attendees.Length > 0 ? attendees : [Booked(Guid.NewGuid().ToString())];
         return new RuleSession(
             Guid.NewGuid(), tutor, tutor, room, startsAt, startsAt.AddMinutes(minutes), IsCancelled: false,

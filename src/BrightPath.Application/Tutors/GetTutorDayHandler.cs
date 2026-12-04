@@ -23,7 +23,7 @@ public sealed class GetTutorDayHandler(
         }
 
         var utcNow = timeProvider.GetUtcNow();
-        var localDate = date ?? DateTimeUtils.GetLocalDate(bookingPolicy.Zone, utcNow);
+        var localDate = date ?? utcNow.GetDateOnly(bookingPolicy.Zone);
         var sessions = await sessionReader.GetDaySessionsByTutorAsync(localDate, tutorId, ct);
         var sessionIds = sessions.Select(s => s.Id).ToList();
         var targetIds = sessions.Select(s => s.MovedToSessionId).OfType<Guid>().ToList();
