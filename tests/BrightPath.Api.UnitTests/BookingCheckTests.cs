@@ -107,7 +107,7 @@ public sealed class BookingCheckTests
     private static RuleSession Candidate(string tutor, string room, string start, int minutes, params string[] students)
     {
         var local = DateTime.Parse(start, System.Globalization.CultureInfo.InvariantCulture);
-        var startsAt = DateTimeUtils.ConvertLocalToUtc(
+        var startsAt = DateTimeUtils.ToDateTimeOffset(
             Policy.Zone, DateOnly.FromDateTime(local), TimeOnly.FromDateTime(local));
         var names = Plan.Students.ToDictionary(s => s.Name, s => s.Id);
         return new RuleSession(
@@ -119,11 +119,11 @@ public sealed class BookingCheckTests
     /// <summary>The export's active sessions on the candidate's local date, as the endpoint loads them.</summary>
     private static List<RuleSession> SameDay(RuleSession candidate)
     {
-        var date = DateTimeUtils.GetLocalDate(Policy.Zone, candidate.StartsAt);
+        var date = candidate.StartsAt.GetDateOnly(Policy.Zone);
         var tutors = Plan.Tutors.ToDictionary(t => t.Id, t => t.Name);
         var students = Plan.Students.ToDictionary(s => s.Id, s => s.Name);
         return Plan.Sessions
-            .Where(s => s.CancelledAt is null && DateTimeUtils.GetLocalDate(Policy.Zone, s.StartsAt) == date)
+            .Where(s => s.CancelledAt is null && s.StartsAt.GetDateOnly(Policy.Zone) == date)
             .Select(s => new RuleSession(
                 s.Id, s.TutorId, tutors[s.TutorId], s.RoomId, s.StartsAt, s.EndsAt, IsCancelled: false,
                 s.Attendees

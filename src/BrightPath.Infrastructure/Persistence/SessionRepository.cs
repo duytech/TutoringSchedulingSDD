@@ -26,7 +26,7 @@ internal sealed class SessionRepository(BrightPathDbContext dbContext, BookingPo
     public Task<List<RuleSession>> ListActiveBetweenAsync(DateOnly? from, DateOnly? to, CancellationToken ct) =>
         dbContext.Sessions.AsNoTracking()
             .Where(s => s.CancelledAt == null)
-            .FilterStartingBetween(from, to, bookingPolicy)
+            .FilterStartingBetween(from, to, bookingPolicy.Zone)
             .Select(s => new RuleSession(
                 s.Id,
                 s.TutorId,

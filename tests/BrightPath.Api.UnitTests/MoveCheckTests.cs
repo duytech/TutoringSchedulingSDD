@@ -74,7 +74,7 @@ public sealed class MoveCheckTests
     {
         var (source, candidate) = Move("L028", "2026-03-07 16:00", "R4");
 
-        var (onOld, onNew) = MoveCheck.BuildNotes(source, candidate.StartsAt, "R4", "exam moved", Policy);
+        var (onOld, onNew) = MoveCheck.BuildNotes(source, candidate.StartsAt, "R4", "exam moved", Policy.Zone);
 
         Assert.Equal("to 2026-03-07 16:00 in R4; exam moved", onOld);
         Assert.Equal("from 2026-03-07 09:00 in R3; exam moved", onNew);
@@ -90,7 +90,7 @@ public sealed class MoveCheckTests
             session.Attendees.Select(a => a.SourceLessonId).OfType<string>().ToList());
 
         var local = DateTime.Parse(start, System.Globalization.CultureInfo.InvariantCulture);
-        var startsAt = DateTimeUtils.ConvertLocalToUtc(
+        var startsAt = DateTimeUtils.ToDateTimeOffset(
             Policy.Zone, DateOnly.FromDateTime(local), TimeOnly.FromDateTime(local));
         var roomId = room ?? session.RoomId;
         var endsAt = startsAt + (session.EndsAt - session.StartsAt);
@@ -107,11 +107,11 @@ public sealed class MoveCheckTests
     /// <summary>The export's active sessions on the candidate's local date, as the endpoint loads them.</summary>
     private static List<RuleSession> SameDay(RuleSession candidate)
     {
-        var date = DateTimeUtils.GetLocalDate(Policy.Zone, candidate.StartsAt);
+        var date = candidate.StartsAt.GetDateOnly(Policy.Zone);
         var tutors = Plan.Tutors.ToDictionary(t => t.Id, t => t.Name);
         var students = Plan.Students.ToDictionary(s => s.Id, s => s.Name);
         return Plan.Sessions
-            .Where(s => s.CancelledAt is null && DateTimeUtils.GetLocalDate(Policy.Zone, s.StartsAt) == date)
+            .Where(s => s.CancelledAt is null && s.StartsAt.GetDateOnly(Policy.Zone) == date)
             .Select(s => new RuleSession(
                 s.Id, s.TutorId, tutors[s.TutorId], s.RoomId, s.StartsAt, s.EndsAt, IsCancelled: false,
                 s.Attendees

@@ -6,39 +6,53 @@ namespace BrightPath.Common;
 public static class DateTimeUtils
 {
     /// <summary>A local date and time in the zone, as a UTC instant.</summary>
-    public static DateTimeOffset ConvertLocalToUtc(TimeZoneInfo zone, DateOnly date, TimeOnly time)
+    public static DateTimeOffset ToDateTimeOffset(TimeZoneInfo zone, DateOnly date, TimeOnly time)
     {
         var local = date.ToDateTime(time);
         return new DateTimeOffset(local, zone.GetUtcOffset(local)).ToUniversalTime();
     }
 
-    public static DateOnly GetLocalDate(TimeZoneInfo zone, DateTimeOffset instant)
+    public static DateOnly GetDateOnly(this DateTimeOffset source, TimeZoneInfo zone)
     {
-        var local = TimeZoneInfo.ConvertTime(instant, zone);
-        return DateOnly.FromDateTime(local.DateTime);
+        var timeInZone = source.ToTimeZone(zone);
+        return DateOnly.FromDateTime(timeInZone.DateTime);
     }
 
-    public static TimeOnly GetLocalTime(TimeZoneInfo zone, DateTimeOffset instant)
+    public static TimeOnly GetTimeOnly(this DateTimeOffset source, TimeZoneInfo zone)
     {
-        var local = TimeZoneInfo.ConvertTime(instant, zone);
-        return TimeOnly.FromDateTime(local.DateTime);
+        var timeInZone = source.ToTimeZone(zone);
+        return TimeOnly.FromDateTime(timeInZone.DateTime);
     }
 
-    /// <summary>The instant with the zone's offset, for showing in the API (+07:00, not UTC).</summary>
-    public static DateTimeOffset ToLocal(TimeZoneInfo zone, DateTimeOffset instant) =>
-        TimeZoneInfo.ConvertTime(instant, zone);
+    /// <summary>The source with the zone's offset, for showing in the API (+07:00, not UTC).</summary>
+    public static DateTimeOffset ToTimeZone(this DateTimeOffset source, TimeZoneInfo zone) =>
+        TimeZoneInfo.ConvertTime(source, zone);
 
-    /// <summary>Like <see cref="ToLocal(TimeZoneInfo, DateTimeOffset)"/>, but null stays null.</summary>
-    public static DateTimeOffset? ToLocal(TimeZoneInfo zone, DateTimeOffset? instant) =>
-        instant is { } i ? ToLocal(zone, i) : null;
+    /// <summary>Like <see cref="ToTimeZone(DateTimeOffset, TimeZoneInfo)"/>, but null stays null.</summary>
+    public static DateTimeOffset? ToTimeZone(this DateTimeOffset? source, TimeZoneInfo zone) =>
+        source is { } value ? value.ToTimeZone(zone) : null;
 
-    /// <summary>The instant as a local date and time in the zone: "2026-03-06 09:00".</summary>
-    public static string FormatLocalDateTime(TimeZoneInfo zone, DateTimeOffset instant) =>
-        ToLocal(zone, instant).ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
+    /// <summary>The source as a date and time in the zone: "2026-03-06 09:00".</summary>
+    public static string ToDateTimeString(this DateTimeOffset source, TimeZoneInfo zone)
+    {
+        var dateTimeInZone = source.ToTimeZone(zone);
+        return dateTimeInZone.ToInvariant("yyyy-MM-dd HH:mm");
+    }
 
     /// <summary>"2026-03-06".</summary>
-    public static string FormatDate(DateOnly date) => date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+    public static string ToDateString(this DateOnly date) => date.ToInvariant("yyyy-MM-dd");
 
     /// <summary>"09:00".</summary>
-    public static string FormatTime(TimeOnly time) => time.ToString("HH:mm", CultureInfo.InvariantCulture);
+    public static string ToTimeString(this TimeOnly time) => time.ToInvariant("HH:mm");
+
+    /// <summary>The value in the given format, the same on every machine whatever its culture.</summary>
+    public static string ToInvariant(this IFormattable value, string format) =>
+        value.ToString(format, CultureInfo.InvariantCulture);
+
+    /// <summary>The source as a time in the zone: "09:00".</summary>
+    public static string ToTimeString(this DateTimeOffset source, TimeZoneInfo zone)
+    {
+        var timeInZone = source.GetTimeOnly(zone);
+        return timeInZone.ToTimeString();
+    }
 }

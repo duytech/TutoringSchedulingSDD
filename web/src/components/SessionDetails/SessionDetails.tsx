@@ -22,7 +22,7 @@ const STATUS_TEXT = { booked: null, cancelled: 'cancelled', no_show: 'no show' }
 /** One session in the panel: who is in it, a Cancel per booked student, and the Move form. */
 export function SessionDetails({ session, now, rooms, outcome, onCancelled, onMoved }: Props) {
   const [cancellingAttendeeId, setCancellingAttendeeId] = useState<string | null>(null)
-  const lockedReason = isCancelled(session)
+  const lockedReason = isCancelled(session.cancelledAt)
     ? 'Cancelled — nothing to change.'
     : sessionState(session, now) === 'upcoming'
       ? null

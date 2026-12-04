@@ -20,9 +20,9 @@ public static class BookingCheck
         if (isInPast)
         {
             var message =
-                $"The session starts at {DateTimeUtils.FormatLocalDateTime(policy.Zone, ruleSession.StartsAt)}, " +
-                $"before now ({DateTimeUtils.FormatLocalDateTime(policy.Zone, now)}).";
-            var sessionDate = DateTimeUtils.GetLocalDate(policy.Zone, ruleSession.StartsAt);
+                $"The session starts at {ruleSession.StartsAt.ToDateTimeString(policy.Zone)}, " +
+                $"before now ({now.ToDateTimeString(policy.Zone)}).";
+            var sessionDate = ruleSession.StartsAt.GetDateOnly(policy.Zone);
             var inThePastConflict = new ScheduleViolation(RuleCodes.InThePast, sessionDate, [ruleSession.Id], [], message);
             conflicts.Add(inThePastConflict);
         }

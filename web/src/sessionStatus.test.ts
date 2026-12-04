@@ -29,15 +29,15 @@ describe('sessionState', () => {
 
 describe('isCancelled', () => {
   it('follows cancelledAt', () => {
-    expect(isCancelled({ cancelledAt: null })).toBe(false)
-    expect(isCancelled({ cancelledAt: '2026-03-05T17:00:00+07:00' })).toBe(true)
+    expect(isCancelled(null)).toBe(false)
+    expect(isCancelled('2026-03-05T17:00:00+07:00')).toBe(true)
   })
 })
 
 describe('hasChangeAfterCutoff', () => {
   it('is true when any change came after the cut-off', () => {
-    expect(hasChangeAfterCutoff({ changes: [] })).toBe(false)
-    expect(hasChangeAfterCutoff({ changes: [change(false)] })).toBe(false)
-    expect(hasChangeAfterCutoff({ changes: [change(false), change(true)] })).toBe(true)
+    expect(hasChangeAfterCutoff([])).toBe(false)
+    expect(hasChangeAfterCutoff([change(false)])).toBe(false)
+    expect(hasChangeAfterCutoff([change(false), change(true)])).toBe(true)
   })
 })

@@ -32,7 +32,7 @@ export function SessionCard({ session, placement, tutorColour, shownDate, now, o
   const classes = [
     'card',
     `card--${sessionState(session, now)}`,
-    isCancelled(session) ? 'card--cancelled' : '',
+    isCancelled(session.cancelledAt) ? 'card--cancelled' : '',
     placement ? '' : 'card--row',
     onSelect ? 'card--selectable' : '',
     isSelected ? 'card--selected' : '',
@@ -107,7 +107,7 @@ export function SessionCard({ session, placement, tutorColour, shownDate, now, o
             {moved.text}
           </div>
         ))}
-      {hasChangeAfterCutoff(session) && (
+      {hasChangeAfterCutoff(session.changes) && (
         <div
           className="card__badge"
           title={lateChanges

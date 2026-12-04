@@ -12,14 +12,14 @@ public static class DaySessions
     public static List<SessionView> Build(
         IEnumerable<GetDaySessionsResponse> sessions,
         IEnumerable<BookingChange> changes,
-        BookingPolicy policy,
+        TimeZoneInfo zone,
         IReadOnlyDictionary<Guid, MovedToView>? moveTargets = null)
     {
         var changesBySession = changes.ToLookup(c => c.SessionId);
 
         return sessions
             .OrderBy(s => s.StartsAt).ThenBy(s => s.RoomId, StringComparer.Ordinal).ThenBy(s => s.Id)
-            .Select(s => ToView(s, changesBySession[s.Id], policy, moveTargets))
+            .Select(s => ToView(s, changesBySession[s.Id], zone, moveTargets))
             .ToList();
     }
 
@@ -27,27 +27,27 @@ public static class DaySessions
     private static SessionView ToView(
         GetDaySessionsResponse s,
         IEnumerable<BookingChange> changes,
-        BookingPolicy policy,
+        TimeZoneInfo zone,
         IReadOnlyDictionary<Guid, MovedToView>? moveTargets)
     {
-        var changeViews = BookingChangeViews.From(changes, policy);
+        var changeViews = BookingChangeViews.From(changes, zone);
         var movedTo = s.MovedToSessionId is { } to && moveTargets?.GetValueOrDefault(to) is { } target
-            ? target with { StartsAt = DateTimeUtils.ToLocal(policy.Zone, target.StartsAt) }
+            ? target with { StartsAt = target.StartsAt.ToTimeZone(zone) }
             : null;
         var attendeeViews = s.Attendees
             .OrderBy(a => a.LessonId is null).ThenBy(a => a.LessonId, StringComparer.Ordinal).ThenBy(a => a.StudentName, StringComparer.Ordinal)
             .Select(a =>
             {
-                var cancelledAt = DateTimeUtils.ToLocal(policy.Zone, a.CancelledAt);
+                var cancelledAt = a.CancelledAt.ToTimeZone(zone);
                 return new SessionAttendeeView(
                     a.Id, a.StudentId, a.StudentName, a.LessonId, a.Status, cancelledAt, a.CancelledBy, a.Chargeable,
                     a.HasLegacyViolation, a.Note);
             })
             .ToList();
 
-        var startsAt = DateTimeUtils.ToLocal(policy.Zone, s.StartsAt);
-        var endsAt = DateTimeUtils.ToLocal(policy.Zone, s.EndsAt);
-        var cancelledAt = DateTimeUtils.ToLocal(policy.Zone, s.CancelledAt);
+        var startsAt = s.StartsAt.ToTimeZone(zone);
+        var endsAt = s.EndsAt.ToTimeZone(zone);
+        var cancelledAt = s.CancelledAt.ToTimeZone(zone);
         return new SessionView(
             s.Id,
             s.TutorId,

@@ -10,7 +10,7 @@ internal sealed class SessionReader(BrightPathDbContext dbContext, BookingPolicy
 {
     public Task<List<GetDaySessionsResponse>> GetDaySessionsAsync(DateOnly date, CancellationToken ct) =>
         dbContext.Sessions.AsNoTracking()
-            .FilterStartingOn(date, bookingPolicy)
+            .FilterStartingOn(date, bookingPolicy.Zone)
             .Select(s => new GetDaySessionsResponse(
                 s.Id,
                 s.TutorId,
@@ -30,7 +30,7 @@ internal sealed class SessionReader(BrightPathDbContext dbContext, BookingPolicy
 
     public Task<List<GetDaySessionsByTutorResponse>> GetDaySessionsByTutorAsync(DateOnly date, string tutorId, CancellationToken ct) =>
         dbContext.Sessions.AsNoTracking()
-            .FilterStartingOn(date, bookingPolicy)
+            .FilterStartingOn(date, bookingPolicy.Zone)
             .Where(s => s.TutorId == tutorId)
             .Select(s => new GetDaySessionsByTutorResponse(
                 s.Id,

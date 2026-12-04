@@ -3,6 +3,7 @@
 - Method names start with a verb that says what the method does (`LockTutorDayAsync`, `BuildTutorDayLockKey`, not `TutorDayAsync`, `TutorDay`). `To…`/`From…` conversions (`ToView`, `FromNote`) are the exception, as in the BCL.
 - An injected dependency is named after its type, without the `I`, in camelCase (`ISessionRepository sessionRepository`, `TimeProvider timeProvider`, not `sessions`, `clock`). A `DbContext` is `dbContext`.
 - An id is named after what it identifies (`sessionId`, `tutorId`, not `id`), in parameters, lambdas and route templates. The same goes for one-letter method parameters (`session`, not `s`).
+- A method that uses only one property of an object takes that property, not the whole object (`ToTimeString(DateTimeOffset source, TimeZoneInfo zone)`, not `GetLocalStartTime(RuleSession session, BookingPolicy policy)`).
 - Don't nest logic inside a call's arguments. Give each step its own named variable (build the input, run the check, filter the result), then pass the variable (`conflicts.AddRange(ruleSessionViolations)`, not `conflicts.AddRange(ScheduleRules.Check([...], policy).Where(...))`).
 - A variable is named after what it holds (`dayWithRuleSession`, `ruleSessionViolations`), not after how it was built.
 - Lambda parameters are named in full like any other parameter (`session => session.Id != ruleSession.Id`, not `s => s.Id != …`).

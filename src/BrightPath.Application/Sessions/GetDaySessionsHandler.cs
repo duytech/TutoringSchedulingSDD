@@ -17,15 +17,15 @@ public sealed class GetDaySessionsHandler(
     public async Task<DaySessionsView> HandleAsync(DateOnly? date, CancellationToken ct)
     {
         var utcNow = timeProvider.GetUtcNow();
-        var localDate = date ?? DateTimeUtils.GetLocalDate(bookingPolicy.Zone, utcNow);
+        var localDate = date ?? utcNow.GetDateOnly(bookingPolicy.Zone);
         var sessions = await sessionReader.GetDaySessionsAsync(localDate, ct);
         var sessionIds = sessions.Select(s => s.Id).ToList();
         var targetIds = sessions.Select(s => s.MovedToSessionId).OfType<Guid>().ToList();
         var changes = await bookingChangeRepository.ListChangesAsync(sessionIds, ct);
         var moveTargets = await sessionReader.GetMoveTargetsAsync(targetIds, ct);
 
-        var views = DaySessions.Build(sessions, changes, bookingPolicy, moveTargets);
-        var localNow = DateTimeUtils.ToLocal(bookingPolicy.Zone, utcNow);
+        var views = DaySessions.Build(sessions, changes, bookingPolicy.Zone, moveTargets);
+        var localNow = utcNow.ToTimeZone(bookingPolicy.Zone);
         return new DaySessionsView(localDate, localNow, views);
     }
 }

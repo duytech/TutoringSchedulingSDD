@@ -279,6 +279,6 @@ public sealed class CentreRulesTests
     {
         var localDate = DateOnly.Parse(date, CultureInfo.InvariantCulture);
         var localTime = TimeOnly.Parse(time, CultureInfo.InvariantCulture);
-        return DateTimeUtils.ConvertLocalToUtc(Policy.Zone, localDate, localTime);
+        return DateTimeUtils.ToDateTimeOffset(Policy.Zone, localDate, localTime);
     }
 }

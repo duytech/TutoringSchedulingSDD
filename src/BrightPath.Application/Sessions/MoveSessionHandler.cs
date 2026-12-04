@@ -88,7 +88,7 @@ public sealed class MoveSessionHandler(
         }
 
         var now = timeProvider.GetUtcNow();
-        var date = DateTimeUtils.GetLocalDate(bookingPolicy.Zone, startsUtc);
+        var date = startsUtc.GetDateOnly(bookingPolicy.Zone);
         var tutor = await tutorRepository.FindAsync(old.TutorId, ct);
         var booked = old.Attendees.Where(a => a.Status == AttendeeStatus.Booked).ToList();
         var newId = Guid.CreateVersion7();
@@ -120,7 +120,7 @@ public sealed class MoveSessionHandler(
 
         await unitOfWork.SaveChangesAsync(ct);
 
-        var (noteOnOld, noteOnNew) = MoveCheck.BuildNotes(source, startsUtc, newRoomId, request.Note, bookingPolicy);
+        var (noteOnOld, noteOnNew) = MoveCheck.BuildNotes(source, startsUtc, newRoomId, request.Note, bookingPolicy.Zone);
         var newSession = new Session
         {
             Id = newId,
