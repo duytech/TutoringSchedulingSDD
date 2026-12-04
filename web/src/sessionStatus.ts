@@ -1,4 +1,4 @@
-import type { Session } from './api'
+import type { BookingChange, Session } from './api'
 
 export type SessionState = 'past' | 'in-progress' | 'upcoming'
 
@@ -15,11 +15,11 @@ export function sessionState(session: Pick<Session, 'startsAt' | 'endsAt'>, now:
   return 'upcoming'
 }
 
-export function isCancelled(session: Pick<Session, 'cancelledAt'>): boolean {
-  return session.cancelledAt !== null
+export function isCancelled(cancelledAt: string | null): boolean {
+  return cancelledAt !== null
 }
 
 /** True when any change to the session came after the tutor was told (16:00 the day before). */
-export function hasChangeAfterCutoff(session: Pick<Session, 'changes'>): boolean {
-  return session.changes.some((change) => change.isAfterCutoff)
+export function hasChangeAfterCutoff(changes: BookingChange[]): boolean {
+  return changes.some((change) => change.isAfterCutoff)
 }

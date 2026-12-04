@@ -6,7 +6,7 @@ import './TutorLoads.css'
 
 /** "T1 Ngoc Anh 7 · T2 Pham Duc 2 · T3 Le Thu 1": active sessions per tutor that day, each a link to their sheet. */
 export function TutorLoads({ day, tutors }: { day: DaySessions; tutors: Tutor[] }) {
-  const active = day.sessions.filter((session) => !isCancelled(session))
+  const active = day.sessions.filter((session) => !isCancelled(session.cancelledAt))
   return tutors.map((tutor, index) => {
     const sheetLink = onDate(`/tutors/${encodeURIComponent(tutor.id)}`, day.date)
     return (
