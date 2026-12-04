@@ -59,9 +59,9 @@ public static class ScheduleRules
     public static List<ScheduleViolation> Check(IEnumerable<RuleSession> sessions, BookingPolicy policy)
     {
         var active = sessions
-            .Where(s => !s.IsCancelled)
-            .Select(s => s with { Attendees = s.Attendees.Where(a => a.Status != AttendeeStatus.Cancelled).ToList() })
-            .OrderBy(s => s.StartsAt).ThenBy(s => GetLowestLessonId(s.Attendees), StringComparer.Ordinal)
+            .Where(session => !session.IsCancelled)
+            .Select(session => session with { Attendees = session.Attendees.Where(attendee => attendee.Status != AttendeeStatus.Cancelled).ToList() })
+            .OrderBy(session => session.StartsAt).ThenBy(session => GetLowestLessonId(session.Attendees), StringComparer.Ordinal)
             .ToList();
 
         List<ScheduleViolation> violations =
@@ -76,7 +76,7 @@ public static class ScheduleRules
         ];
 
         return violations
-            .OrderBy(v => v.Date).ThenBy(v => Array.IndexOf(RuleCodes.All, v.Rule)).ThenBy(v => v.LessonIds.FirstOrDefault() ?? "", StringComparer.Ordinal).ThenBy(v => v.SessionIds[0])
+            .OrderBy(violation => violation.Date).ThenBy(violation => Array.IndexOf(RuleCodes.All, violation.Rule)).ThenBy(violation => violation.LessonIds.FirstOrDefault() ?? "", StringComparer.Ordinal).ThenBy(violation => violation.SessionIds[0])
             .ToList();
     }
 
@@ -161,29 +161,29 @@ public static class ScheduleRules
     {
         var max = policy.Options.MaxSessionsPerTutorPerDay;
         return sessions
-            .GroupBy(s => (s.TutorId, Date: s.StartsAt.GetDateOnly(policy.Zone)))
-            .Where(g => g.Count() > max)
-            .Select(g => CreateViolation(
+            .GroupBy(session => (session.TutorId, Date: session.StartsAt.GetDateOnly(policy.Zone)))
+            .Where(tutorDay => tutorDay.Count() > max)
+            .Select(tutorDay => CreateViolation(
                 RuleCodes.TutorLoad,
-                g.ToList(),
-                $"{g.First().TutorId} {g.First().TutorName} has {g.Count()} sessions on {g.Key.Date.ToDateString()}; the limit is {max}.",
+                tutorDay.ToList(),
+                $"{tutorDay.First().TutorId} {tutorDay.First().TutorName} has {tutorDay.Count()} sessions on {tutorDay.Key.Date.ToDateString()}; the limit is {max}.",
                 policy.Zone));
     }
 
     private static IEnumerable<ScheduleViolation> CheckClosedDays(List<RuleSession> sessions, BookingPolicy policy) =>
         sessions
-            .Where(s =>
+            .Where(session =>
             {
-                var date = s.StartsAt.GetDateOnly(policy.Zone);
+                var date = session.StartsAt.GetDateOnly(policy.Zone);
                 return policy.Options.ClosedDays.Contains(date.DayOfWeek);
             })
-            .Select(s =>
+            .Select(session =>
             {
-                var date = s.StartsAt.GetDateOnly(policy.Zone);
+                var date = session.StartsAt.GetDateOnly(policy.Zone);
                 return CreateViolation(
                     RuleCodes.ClosedDay,
-                    [s],
-                    $"{GetStudentNames(s.Attendees)} in {s.RoomId} with {s.TutorId} at {s.StartsAt.ToTimeString(policy.Zone)} on {date.DayOfWeek} {date.ToDateString()}; the centre is closed on {date.DayOfWeek}s.",
+                    [session],
+                    $"{GetStudentNames(session.Attendees)} in {session.RoomId} with {session.TutorId} at {session.StartsAt.ToTimeString(policy.Zone)} on {date.DayOfWeek} {date.ToDateString()}; the centre is closed on {date.DayOfWeek}s.",
                     policy.Zone);
             });
 
@@ -191,16 +191,16 @@ public static class ScheduleRules
     {
         var (opens, closes) = (policy.Options.OpensAt, policy.Options.ClosesAt);
         return sessions
-            .Where(s =>
-                s.StartsAt.GetTimeOnly(policy.Zone) < opens
-                || s.EndsAt.GetTimeOnly(policy.Zone) > closes
-                || s.EndsAt.GetDateOnly(policy.Zone) != s.StartsAt.GetDateOnly(policy.Zone))
-            .Select(s =>
+            .Where(session =>
+                session.StartsAt.GetTimeOnly(policy.Zone) < opens
+                || session.EndsAt.GetTimeOnly(policy.Zone) > closes
+                || session.EndsAt.GetDateOnly(policy.Zone) != session.StartsAt.GetDateOnly(policy.Zone))
+            .Select(session =>
             {
                 var message =
-                    $"{GetStudentNames(s.Attendees)} in {s.RoomId} with {s.TutorId} runs {s.StartsAt.ToTimeString(policy.Zone)}–{s.EndsAt.ToTimeString(policy.Zone)}, " +
+                    $"{GetStudentNames(session.Attendees)} in {session.RoomId} with {session.TutorId} runs {session.StartsAt.ToTimeString(policy.Zone)}–{session.EndsAt.ToTimeString(policy.Zone)}, " +
                     $"outside opening hours {opens.ToTimeString()}–{closes.ToTimeString()}.";
-                return CreateViolation(RuleCodes.OutsideHours, [s], message, policy.Zone);
+                return CreateViolation(RuleCodes.OutsideHours, [session], message, policy.Zone);
             });
     }
 
@@ -208,11 +208,11 @@ public static class ScheduleRules
     {
         var max = policy.Options.MaxAttendeesPerSession;
         return sessions
-            .Where(s => s.Attendees.Count > max)
-            .Select(s => CreateViolation(
+            .Where(session => session.Attendees.Count > max)
+            .Select(session => CreateViolation(
                 RuleCodes.TooManyAttendees,
-                [s],
-                $"The session in {s.RoomId} with {s.TutorId} at {s.StartsAt.ToTimeString(policy.Zone)} has {s.Attendees.Count} attendees; the limit is {max}.",
+                [session],
+                $"The session in {session.RoomId} with {session.TutorId} at {session.StartsAt.ToTimeString(policy.Zone)} has {session.Attendees.Count} attendees; the limit is {max}.",
                 policy.Zone));
     }
 
@@ -225,8 +225,8 @@ public static class ScheduleRules
         IEnumerable<string?>? lessonIds = null)
     {
         var date = sessions[0].StartsAt.GetDateOnly(zone);
-        var sessionIds = sessions.Select(s => s.Id).ToList();
-        var attendeeLessonIds = sessions.SelectMany(s => s.Attendees.Select(a => a.LessonId).Order(StringComparer.Ordinal));
+        var sessionIds = sessions.Select(session => session.Id).ToList();
+        var attendeeLessonIds = sessions.SelectMany(session => session.Attendees.Select(attendee => attendee.LessonId).Order(StringComparer.Ordinal));
         var violationLessonIds = (lessonIds ?? attendeeLessonIds).OfType<string>().ToList();
         return new(rule, date, sessionIds, violationLessonIds, message);
     }
@@ -257,5 +257,5 @@ public static class ScheduleRules
         attendees.Select(attendee => attendee.LessonId).Where(lessonId => lessonId is not null).Order(StringComparer.Ordinal).FirstOrDefault() ?? "";
 
     /// <summary>For example "Le Minh Chau and Vu Ha My".</summary>
-    private static string GetStudentNames(IEnumerable<RuleAttendee> attendees) => string.Join(" and ", attendees.Select(a => a.StudentName));
+    private static string GetStudentNames(IEnumerable<RuleAttendee> attendees) => string.Join(" and ", attendees.Select(attendee => attendee.StudentName));
 }
