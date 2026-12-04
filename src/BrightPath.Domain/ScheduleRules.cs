@@ -244,13 +244,12 @@ public static class ScheduleRules
     }
 
     /// <summary>Every unordered pair, keeping the input order inside each pair.</summary>
-    private static IEnumerable<(T A, T B)> ListPairs<T>(List<T> items) =>
-        items.SelectMany((first, index) =>
-        {
-            var itemsAfterFirst = items.Skip(index + 1);
-            var pairsWithFirst = itemsAfterFirst.Select(second => (first, second));
-            return pairsWithFirst;
-        });
+    private static IEnumerable<(T A, T B)> ListPairs<T>(List<T> items)
+    {
+        for (var firstIndex = 0; firstIndex < items.Count; firstIndex++)
+            for (var secondIndex = firstIndex + 1; secondIndex < items.Count; secondIndex++)
+                yield return (items[firstIndex], items[secondIndex]);
+    }
 
     /// <summary>The lowest lesson ID of the attendees (ordinal), or "" when none has one. A stable tie-breaker.</summary>
     private static string GetLowestLessonId(IEnumerable<RuleAttendee> attendees) =>
